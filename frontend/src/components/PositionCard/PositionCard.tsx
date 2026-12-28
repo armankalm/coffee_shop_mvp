@@ -47,6 +47,13 @@ export function PositionCard({ position, siblings = [], onPositionClick, disable
 
       <h3 className={styles.title}>{position.title}</h3>
 
+      {position.freeLabel ? (
+        <p className={styles.free}>
+          <Icon name="gift" size={16} />
+          {position.freeLabel}
+        </p>
+      ) : null}
+
       {position.comment ? (
         <p className={styles.comment}>
           <Icon name="message" size={16} />

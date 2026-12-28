@@ -223,3 +223,13 @@
   outline: 3px solid var(--k-accent);
   outline-offset: 2px;
 }
+
+.free {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--k-ok);
+  color: #0d2417;
+  font-size: 13px;
+  font-weight: 700;
+}

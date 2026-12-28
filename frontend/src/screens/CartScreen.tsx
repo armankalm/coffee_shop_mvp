@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
+import { COFFEE_CATEGORY, getMyBonusCard } from '../api/loyalty'
 import { createOrder } from '../api/orders'
+import { getProducts } from '../api/products'
+import { countCoffees, freeCoffeeDiscount } from '../bonus/bonus'
 import { useCart, type CartLine } from '../cart/CartContext'
 import { Icon } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
@@ -29,7 +32,39 @@ export function CartScreen() {
 
   const shopLines = shop ? lines.filter((line) => line.shopId === shop.id) : []
   const itemCount = shopLines.reduce((sum, line) => sum + line.quantity, 0)
-  const total = shopLines.reduce((sum, line) => sum + lineTotal(line), 0)
+  const fullPrice = shopLines.reduce((sum, line) => sum + lineTotal(line), 0)
+
+  // Free coffees: all that fit are applied until the customer picks another number.
+  const [bonus, setBonus] = useState<{ rewards: number; coffeeIds: Set<number> } | null>(null)
+  const [chosenFree, setChosenFree] = useState<number | null>(null)
+  const [bonusReload, setBonusReload] = useState(0)
+  const shopId = shop?.id
+  const hasLines = shopLines.length > 0
+
+  useEffect(() => {
+    if (shopId == null || !hasLines) return
+    let cancelled = false
+    async function load(id: number) {
+      const { rewards } = await getMyBonusCard()
+      const products = rewards > 0 ? await getProducts(id, COFFEE_CATEGORY) : []
+      if (!cancelled) setBonus({ rewards, coffeeIds: new Set(products.map((product) => product.id)) })
+    }
+    load(shopId).catch(() => {
+      // Without the card the order is simply made at full price.
+      if (!cancelled) setBonus(null)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [shopId, hasLines, bonusReload])
+
+  const coffees = shopLines
+    .filter((line) => bonus?.coffeeIds.has(line.productId))
+    .map((line) => ({ unitPrice: line.basePrice + line.toppingsPrice, quantity: line.quantity }))
+  const maxFree = Math.min(bonus?.rewards ?? 0, countCoffees(coffees))
+  const freeCoffees = Math.min(chosenFree ?? maxFree, maxFree)
+  const discount = freeCoffeeDiscount(coffees, freeCoffees)
+  const total = fullPrice - discount
 
   // Destructive actions are undoable instead of silent (audit K1/K2).
   function handleClear() {
@@ -65,11 +100,13 @@ export function CartScreen() {
           toppingIds: line.toppingIds,
           quantity: line.quantity,
         })),
+        ...(freeCoffees > 0 ? { freeCoffees } : {}),
       })
       clearShop(shop.id)
       navigate(`/order/${order.id}`)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось оформить заказ. Попробуйте ещё раз.')
+      setBonusReload((value) => value + 1)
     } finally {
       setIsSubmitting(false)
     }
@@ -143,6 +180,33 @@ export function CartScreen() {
               </article>
             )
           })}
+          {maxFree > 0 ? (
+            <div className={styles.bonusRow}>
+              <span>
+                Бесплатный кофе по бонусам
+                <small>{freeCoffees > 0 ? `Скидка ${formatMoney(discount)}` : 'Сохраним на следующий раз'}</small>
+              </span>
+              <div className={`${styles.qty} ${styles.qtySoft}`} role="group" aria-label="Сколько кофе получить бесплатно">
+                <button
+                  type="button"
+                  aria-label="Меньше бесплатных"
+                  disabled={freeCoffees === 0}
+                  onClick={() => setChosenFree(freeCoffees - 1)}
+                >
+                  <Icon name="minus" size={16} />
+                </button>
+                <span>{freeCoffees}</span>
+                <button
+                  type="button"
+                  aria-label="Больше бесплатных"
+                  disabled={freeCoffees === maxFree}
+                  onClick={() => setChosenFree(freeCoffees + 1)}
+                >
+                  <Icon name="plus" size={16} />
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 

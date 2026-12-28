@@ -55,6 +55,10 @@ public class Order {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal total;
 
+    /** Made by staff at the counter; the customer cannot cancel it. */
+    @Column(name = "at_counter", nullable = false)
+    private boolean atCounter;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

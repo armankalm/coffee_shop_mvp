@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProductDto } from '../../api/products'
 import type { CoffeeShopDto } from '../../api/shops'
-import { cleanupDocument, clickElement, renderIntoDocument, waitFor } from '../../testUtils/dom'
+import { cleanupDocument, clickElement, findButton, renderIntoDocument, typeInto, waitFor } from '../../testUtils/dom'
 import { PosOrderScreen } from './PosOrderScreen'
 
 const mockStaff = vi.hoisted(() => ({
@@ -18,6 +18,12 @@ const mockStaff = vi.hoisted(() => ({
 const mockApi = vi.hoisted(() => ({
   getProducts: vi.fn(),
   createOrder: vi.fn(),
+  scanBonusCard: vi.fn(),
+}))
+
+vi.mock('../../api/loyalty', () => ({
+  COFFEE_CATEGORY: 'COFFEE',
+  scanBonusCard: mockApi.scanBonusCard,
 }))
 
 vi.mock('../../staff/useStaffShops', () => ({
@@ -40,7 +46,7 @@ const products: ProductDto[] = [
   {
     id: 11,
     name: 'Латте',
-    category: 'coffee',
+    category: 'COFFEE',
     categoryNameRu: 'Кофе',
     basePrice: 1500,
     available: true,
@@ -107,8 +113,35 @@ describe('PosOrderScreen', () => {
 
     expect(mockApi.createOrder).toHaveBeenCalledWith({
       shopId: 5,
+      atCounter: true,
       items: [{ productId: 11, toppingIds: [], quantity: 2 }],
     })
+  })
+
+  it('attaches a guest card and gives a coffee for free', async () => {
+    mockApi.scanBonusCard.mockResolvedValue({ customerName: 'Айгерим', goal: 7, progress: 2, rewards: 1 })
+    const { container } = await renderIntoDocument(<PosOrderScreen />)
+    await waitFor(() => expect(container.textContent).toContain('Латте'))
+
+    await typeInto(container.querySelector<HTMLInputElement>('[aria-label="Номер бонусной карты"]')!, '0123456789')
+    await clickElement(findButton('Найти'))
+    await waitFor(() => expect(container.textContent).toContain('Айгерим'))
+    // Nothing to give yet: only coffees can be free.
+    await clickElement(container.querySelector('[aria-label="Добавить Круассан"]')!)
+    expect(container.querySelector('[aria-label="Больше бесплатных"]')).toBeNull()
+
+    await clickElement(container.querySelector('[aria-label="Добавить Латте"]')!)
+    await clickElement(container.querySelector('[aria-label="Добавить Латте"]')!)
+    await clickElement(container.querySelector('[aria-label="Больше бесплатных"]')!)
+    expect(container.querySelector('footer')!.textContent!.replace(/\s/g, '')).toContain('2400₸')
+    await clickElement(findButton('Создать заказ'))
+
+    await waitFor(() => expect(mockApi.createOrder).toHaveBeenCalled())
+    expect(mockApi.createOrder).toHaveBeenCalledWith(
+      expect.objectContaining({ atCounter: true, loyaltyCode: '0123456789', freeCoffees: 1 }),
+    )
+    // The next guest starts without the previous card.
+    await waitFor(() => expect(container.textContent).not.toContain('Айгерим'))
   })
 
   it('groups the menu by category and filters when a tab is chosen', async () => {

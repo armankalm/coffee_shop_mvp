@@ -140,6 +140,9 @@ public class AdminService {
         }
         RefOrderStatus newStatus = resolveOrderStatus(newStatusCode);
         order.setStatus(newStatus);
+        if ("CANCELLED".equals(newStatusCode)) {
+            order.getItems().forEach(item -> item.setStatus(newStatus));
+        }
         OrderDto result = OrderDto.from(orderRepository.save(order));
         eventPublisher.publishEvent(new OrderStatusChangedEvent(this, order.getShop().getId(), order.getId()));
         return result;

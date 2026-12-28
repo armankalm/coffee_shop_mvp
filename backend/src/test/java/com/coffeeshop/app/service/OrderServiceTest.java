@@ -40,6 +40,8 @@ class OrderServiceTest {
     @Mock private RefOrderStatusRepository refOrderStatusRepository;
     @Mock private OrderDailyCounterRepository orderDailyCounterRepository;
 
+    @Mock private LoyaltyService loyaltyService;
+
     private OrderService orderService;
 
     private RefUserRole userRole;
@@ -77,7 +79,7 @@ class OrderServiceTest {
 
         orderService = new OrderService(orderRepository, userRepository, coffeeShopRepository,
                 productRepository, toppingRepository, toppingService, eventPublisher,
-                refOrderStatusRepository, orderDailyCounterRepository, "Asia/Almaty");
+                refOrderStatusRepository, orderDailyCounterRepository, loyaltyService, "Asia/Almaty");
     }
 
     @Test
@@ -392,5 +394,64 @@ class OrderServiceTest {
 
         assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void cancelOrder_itemAlreadyStarted_isRejected() {
+        Order order = Order.builder().id(1L).user(user).shop(shop)
+                .status(newStatus).total(BigDecimal.valueOf(500)).build();
+        order.getItems().add(OrderItem.builder().id(1L).order(order).product(product).status(newStatus)
+                .quantity(1).price(BigDecimal.valueOf(500)).build());
+        order.getItems().add(OrderItem.builder().id(2L).order(order).product(product).status(completedStatus)
+                .quantity(1).freeQuantity(1).price(BigDecimal.ZERO).build());
+        when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
+        when(userRepository.findByEmailWithRole("test@example.com")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> orderService.cancelOrder("test@example.com", 1L))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void cancelOrder_takesItemsOffTheKitchenBoard() {
+        Order order = Order.builder().id(1L).user(user).shop(shop)
+                .status(newStatus).total(BigDecimal.valueOf(500)).build();
+        OrderItem item = OrderItem.builder().id(1L).order(order).product(product).status(newStatus)
+                .quantity(1).price(BigDecimal.valueOf(500)).build();
+        order.getItems().add(item);
+        when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
+        when(userRepository.findByEmailWithRole("test@example.com")).thenReturn(Optional.of(user));
+        when(refOrderStatusRepository.findByCode("CANCELLED")).thenReturn(Optional.of(cancelledStatus));
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        orderService.cancelOrder("test@example.com", 1L);
+
+        assertThat(item.getStatus()).isEqualTo(cancelledStatus);
+        verify(eventPublisher).publishEvent(any(com.coffeeshop.app.service.board.OrderStatusChangedEvent.class));
+    }
+
+    @Test
+    void cancelOrder_madeAtTheCounter_isRejectedForTheCustomer() {
+        Order order = Order.builder().id(1L).user(user).shop(shop).atCounter(true)
+                .status(newStatus).total(BigDecimal.valueOf(500)).build();
+        when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
+        when(userRepository.findByEmailWithRole("test@example.com")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> orderService.cancelOrder("test@example.com", 1L))
+                .isInstanceOf(com.coffeeshop.app.config.ApiException.class);
+    }
+
+    @Test
+    void createOrder_customerCannotPassForTheCounter() {
+        CreateOrderRequest request = new CreateOrderRequest();
+        request.setShopId(1L);
+        request.setAtCounter(true);
+        request.setLoyaltyCode("0000000001");
+        request.setItems(List.of(new OrderItemRequest()));
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
+
+        assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(loyaltyService);
     }
 }

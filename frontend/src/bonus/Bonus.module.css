@@ -1,0 +1,89 @@
+.bonus {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0 0 2px;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.qrButton {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 4px;
+  min-width: 76px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.qrButton:hover {
+  background: var(--accent-alt);
+}
+
+.cups {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cups span {
+  aspect-ratio: 1;
+  max-width: 40px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 50%;
+  color: var(--ink-soft);
+}
+
+.cups span[data-filled='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cups .gift {
+  border-style: dashed;
+  color: var(--accent);
+}
+
+.qr {
+  display: block;
+  width: min(100%, 280px);
+  margin: 0 auto;
+  border-radius: var(--r-sm);
+}
+
+.code {
+  margin: 10px 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.center {
+  text-align: center;
+}

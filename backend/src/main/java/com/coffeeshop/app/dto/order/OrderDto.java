@@ -19,6 +19,7 @@ public class OrderDto {
     private LocalDate orderDate;
     private String status;
     private String statusNameRu;
+    private boolean atCounter;
     private BigDecimal total;
     private Instant createdAt;
     private List<OrderItemDto> items;
@@ -34,6 +35,7 @@ public class OrderDto {
         dto.orderDate = order.getOrderDate();
         dto.status = order.getStatus().getCode();
         dto.statusNameRu = order.getStatus().getNameRu();
+        dto.atCounter = order.isAtCounter();
         dto.total = order.getTotal();
         dto.createdAt = order.getCreatedAt();
         dto.items = order.getItems().stream()
@@ -64,6 +66,7 @@ public class OrderDto {
     public LocalDate getOrderDate() { return orderDate; }
     public String getStatus() { return status; }
     public String getStatusNameRu() { return statusNameRu; }
+    public boolean isAtCounter() { return atCounter; }
     public BigDecimal getTotal() { return total; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItemDto> getItems() { return items; }

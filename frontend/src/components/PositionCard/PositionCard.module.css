@@ -159,3 +159,16 @@
     transition: none;
   }
 }
+
+.free {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--k-ok);
+  color: #0d2417;
+  font-size: 15px;
+  font-weight: 700;
+}

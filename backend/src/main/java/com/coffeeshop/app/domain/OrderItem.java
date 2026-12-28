@@ -44,6 +44,14 @@ public class OrderItem {
     @Column(nullable = false)
     private int quantity;
 
+    /** Counts towards the bonus card of the order's user. Fixed when the order is made. */
+    @Column(name = "bonus_coffee", nullable = false)
+    private boolean bonusCoffee;
+
+    /** How many of {@link #quantity} are free by bonuses; {@link #price} already excludes them. */
+    @Column(name = "free_quantity", nullable = false)
+    private int freeQuantity;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 }

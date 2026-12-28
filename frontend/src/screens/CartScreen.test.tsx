@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CartProvider } from '../cart/CartContext'
 import { ShopProvider } from '../shop/ShopContext'
-import { cleanupDocument, clickElement, renderIntoDocument, waitFor } from '../testUtils/dom'
+import { cleanupDocument, clickElement, findButton, renderIntoDocument, waitFor } from '../testUtils/dom'
 import { CartScreen } from './CartScreen'
 
 const mockOrdersApi = vi.hoisted(() => ({
@@ -14,6 +14,13 @@ const mockOrdersApi = vi.hoisted(() => ({
 
 vi.mock('../api/orders', () => mockOrdersApi)
 
+const mockBonus = vi.hoisted(() => ({ rewards: 0 }))
+vi.mock('../api/loyalty', () => ({
+  COFFEE_CATEGORY: 'COFFEE',
+  getMyBonusCard: () => Promise.resolve({ code: '1', goal: 7, progress: 0, rewards: mockBonus.rewards, pending: 0 }),
+}))
+vi.mock('../api/products', () => ({ getProducts: () => Promise.resolve([{ id: 10 }]) }))
+
 function readStoredCart() {
   return JSON.parse(localStorage.getItem('drinkit.cart') ?? '[]') as Array<{ shopId: number; productId: number }>
 }
@@ -21,6 +28,7 @@ function readStoredCart() {
 describe('CartScreen', () => {
   beforeEach(() => {
     localStorage.clear()
+    mockBonus.rewards = 0
     mockOrdersApi.createOrder.mockReset()
     mockOrdersApi.createOrder.mockResolvedValue({ id: 500 })
     localStorage.setItem(
@@ -112,6 +120,28 @@ describe('CartScreen', () => {
         }),
       ])
     })
+  })
+
+  it('offers the earned free coffee and sends it with the order', async () => {
+    mockBonus.rewards = 2
+    const { container } = await renderIntoDocument(
+      <MemoryRouter>
+        <ShopProvider>
+          <CartProvider>
+            <CartScreen />
+          </CartProvider>
+        </ShopProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(container.textContent).toContain('Бесплатный кофе по бонусам'))
+    // One coffee in the cart, so only one of the two rewards is used.
+    expect(container.querySelector('[data-toast-lift]')!.textContent).toContain('0 ₸')
+
+    await clickElement(findButton('Оформить заказ'))
+    await clickElement(findButton('Подтвердить заказ'))
+    await waitFor(() =>
+      expect(mockOrdersApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({ freeCoffees: 1 })),
+    )
   })
 
   it('clears only the selected shop cart lines from the trash button', async () => {

@@ -1,6 +1,7 @@
 package com.coffeeshop.app.dto.order;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -19,6 +20,26 @@ public class CreateOrderRequest {
     @Valid
     @Size(max = 50, message = "Order cannot contain more than 50 items")
     private List<OrderItemRequest> items;
+
+    /** Made by staff at the counter for a guest, not for the staff member. */
+    private boolean atCounter;
+
+    /** Bonus card number of the guest; only with {@link #atCounter}. */
+    @Size(max = 20)
+    private String loyaltyCode;
+
+    /** How many coffees of this order to give for free by bonuses. */
+    @Min(0)
+    private int freeCoffees;
+
+    public boolean isAtCounter() { return atCounter; }
+    public void setAtCounter(boolean atCounter) { this.atCounter = atCounter; }
+
+    public String getLoyaltyCode() { return loyaltyCode; }
+    public void setLoyaltyCode(String loyaltyCode) { this.loyaltyCode = loyaltyCode; }
+
+    public int getFreeCoffees() { return freeCoffees; }
+    public void setFreeCoffees(int freeCoffees) { this.freeCoffees = freeCoffees; }
 
     public Long getShopId() { return shopId; }
     public void setShopId(Long shopId) { this.shopId = shopId; }

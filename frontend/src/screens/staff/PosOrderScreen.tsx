@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { COFFEE_CATEGORY } from '../../api/loyalty'
 import { createOrder } from '../../api/orders'
 import { getProducts, type ProductDto } from '../../api/products'
+import { countCoffees, freeCoffeeDiscount } from '../../bonus/bonus'
 import { Button, SkeletonRows, Stepper } from '../../components'
 import { classNames } from '../../components/classNames'
 import { formatMoney } from '../../mocks'
 import { useStaffShops } from '../../staff/useStaffShops'
+import { GuestCard, type GuestCardValue } from './GuestCard'
 import styles from './PosOrderScreen.module.css'
 
 type Cart = Record<number, number> // productId -> quantity
@@ -40,6 +43,8 @@ export function PosOrderScreen() {
   const [productsLoading, setProductsLoading] = useState(true)
   const [customerName, setCustomerName] = useState('')
   const [cart, setCart] = useState<Cart>({})
+  const [guest, setGuest] = useState<GuestCardValue | null>(null)
+  const [chosenFree, setChosenFree] = useState(0)
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -69,7 +74,7 @@ export function PosOrderScreen() {
     }
   }, [selectedShopId])
 
-  const total = useMemo(
+  const fullPrice = useMemo(
     () =>
       products.reduce((sum, product) => sum + (cart[product.id] ?? 0) * product.basePrice, 0),
     [products, cart],
@@ -79,6 +84,18 @@ export function PosOrderScreen() {
     () => Object.values(cart).reduce((sum, quantity) => sum + quantity, 0),
     [cart],
   )
+
+  const coffees = products
+    .filter((product) => product.category === COFFEE_CATEGORY && cart[product.id])
+    .map((product) => ({ unitPrice: product.basePrice, quantity: cart[product.id]! }))
+  const maxFree = Math.min(guest?.rewards ?? 0, countCoffees(coffees))
+  const freeCoffees = Math.min(chosenFree, maxFree)
+  const total = fullPrice - freeCoffeeDiscount(coffees, freeCoffees)
+
+  function changeGuest(card: GuestCardValue | null) {
+    setGuest(card)
+    setChosenFree(0)
+  }
 
   const categories = useMemo(() => groupByCategory(products), [products])
 
@@ -108,6 +125,9 @@ export function PosOrderScreen() {
       const trimmedName = customerName.trim()
       const order = await createOrder({
         shopId: selectedShopId,
+        atCounter: true,
+        ...(guest ? { loyaltyCode: guest.code } : {}),
+        ...(freeCoffees > 0 ? { freeCoffees } : {}),
         ...(trimmedName ? { customerName: trimmedName } : {}),
         items: Object.entries(cart).map(([productId, quantity]) => ({
           productId: Number(productId),
@@ -120,6 +140,7 @@ export function PosOrderScreen() {
       setCreatedOrderNumber(order.dailyNumber ?? order.id)
       setCart({})
       setCustomerName('')
+      changeGuest(null)
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Не удалось создать заказ')
     } finally {
@@ -171,6 +192,22 @@ export function PosOrderScreen() {
           </select>
         </label>
       </section>
+
+      <GuestCard card={guest} onChange={changeGuest} />
+
+      {maxFree > 0 ? (
+        <div className={styles.free}>
+          <span>Бесплатный кофе по бонусам</span>
+          <Stepper
+            value={freeCoffees}
+            max={maxFree}
+            onDecrease={() => setChosenFree(freeCoffees - 1)}
+            onIncrease={() => setChosenFree(freeCoffees + 1)}
+            decreaseLabel="Меньше бесплатных"
+            increaseLabel="Больше бесплатных"
+          />
+        </div>
+      ) : null}
 
       {error ? (
         <p className={styles.error} role="alert">

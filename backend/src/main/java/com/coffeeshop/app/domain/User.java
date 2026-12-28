@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -19,6 +20,8 @@ import java.util.Set;
 @AllArgsConstructor
 @Builder
 public class User {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -83,6 +86,10 @@ public class User {
     @Builder.Default
     private Set<CoffeeShop> assignedShops = new LinkedHashSet<>();
 
+    /** The number in the customer's bonus card QR code; staff look the customer up by it. */
+    @Column(name = "loyalty_code", nullable = false, unique = true, length = 10)
+    private String loyaltyCode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -102,5 +109,8 @@ public class User {
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
+        if (loyaltyCode == null) {
+            loyaltyCode = String.format("%010d", RANDOM.nextLong(10_000_000_000L));
+        }
     }
 }

@@ -7,6 +7,7 @@ import type { ProductDto } from '../api/products'
 import { getProducts } from '../api/products'
 import type { UserDto } from '../api/user'
 import { getCurrentUser } from '../api/user'
+import { BonusCard } from '../bonus/BonusCard'
 import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { useFavorites } from '../favorites/FavoritesContext'
@@ -204,6 +205,8 @@ export function HomeScreen() {
           {repeatError ? <p className={styles.muted}>{repeatError}</p> : null}
         </section>
       ) : null}
+
+      <BonusCard refreshKey={activeOrder ? `${activeOrder.id}:${activeOrder.status}` : ''} />
 
       {favorites.length > 0 ? (
         <section className={styles.section} aria-labelledby="favorites-title">

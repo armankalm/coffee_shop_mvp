@@ -9,6 +9,7 @@ import type { UserDto } from '../api/user'
 import { getCurrentUser } from '../api/user'
 import { useAuth } from '../auth/AuthContext'
 import { KITCHEN_BOARD_PERMISSION, hasPermission, staffRoleTitle } from '../auth/permissions'
+import { BonusCard } from '../bonus/BonusCard'
 import { Icon, OrderProgress, SkeletonRows } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { formatMoney } from '../format'
@@ -139,6 +140,8 @@ export function ProfileScreen() {
             </span>
             <Icon name="edit" size={18} className={styles.chevron} />
           </Link>
+
+          <BonusCard refreshKey={String(hasActiveOrders)} />
 
           {isStaff ? (
             <Link className={`${styles.card} ${styles.cardAccent}`} to="/staff">

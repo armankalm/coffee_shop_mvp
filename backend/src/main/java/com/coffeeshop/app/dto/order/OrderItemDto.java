@@ -16,6 +16,7 @@ public class OrderItemDto {
     private String statusNameRu;
     private Set<ToppingDto> toppings;
     private int quantity;
+    private int freeQuantity;
     private BigDecimal price;
 
     public static OrderItemDto from(OrderItem item) {
@@ -29,6 +30,7 @@ public class OrderItemDto {
                 .map(ToppingDto::fromWithoutIncompatibilities)
                 .collect(Collectors.toSet());
         dto.quantity = item.getQuantity();
+        dto.freeQuantity = item.getFreeQuantity();
         dto.price = item.getPrice();
         return dto;
     }
@@ -40,5 +42,6 @@ public class OrderItemDto {
     public String getStatusNameRu() { return statusNameRu; }
     public Set<ToppingDto> getToppings() { return toppings; }
     public int getQuantity() { return quantity; }
+    public int getFreeQuantity() { return freeQuantity; }
     public BigDecimal getPrice() { return price; }
 }

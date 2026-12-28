@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import type { OrderDto } from '../api/orders'
 import { cancelOrder, getOrderById } from '../api/orders'
+import { freeLabel } from '../bonus/bonus'
 import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { formatMoney, formatTime } from '../format'
 import { ReadyNotificationCard } from '../push/ReadyNotificationCard'
@@ -201,6 +202,9 @@ export function OrderStatusScreen() {
                 <span>
                   {item.quantity > 1 ? `${item.quantity} × ` : ''}
                   {item.productName}
+                  {item.freeQuantity ? (
+                    <small className={styles.freeNote}>{freeLabel(item.quantity, item.freeQuantity)}</small>
+                  ) : null}
                   {item.toppings.length > 0 ? <small>{item.toppings.map((t) => t.name).join(', ')}</small> : null}
                 </span>
                 <b>{formatMoney(item.price)}</b>
@@ -212,7 +216,7 @@ export function OrderStatusScreen() {
             </div>
           </div>
 
-          {order.status === 'NEW' ? (
+          {order.atCounter ? null : order.status === 'NEW' ? (
             confirmCancel ? (
               <div className={styles.confirm} role="alertdialog" aria-labelledby="cancel-question">
                 <p id="cancel-question">Отменить заказ №{order.dailyNumber ?? order.id}?</p>

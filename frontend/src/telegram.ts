@@ -2,6 +2,8 @@ type TelegramWebApp = {
   initData: string
   ready(): void
   expand(): void
+  /** Missing in Telegram clients older than Bot API 7.7. */
+  disableVerticalSwipes?(): void
 }
 
 function getWebApp(): TelegramWebApp | undefined {
@@ -20,5 +22,7 @@ export function initTelegramWebApp() {
   if (webApp?.initData) {
     webApp.ready()
     webApp.expand()
+    // Pulling the page down would otherwise minimize the app.
+    webApp.disableVerticalSwipes?.()
   }
 }

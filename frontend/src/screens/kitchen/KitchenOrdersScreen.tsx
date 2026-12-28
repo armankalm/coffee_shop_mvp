@@ -70,6 +70,7 @@ function ReadyOrderCard({
           <li key={position.id} data-position-id={position.id} data-status={position.status}>
             <Icon name="check" size={16} />
             {position.title}
+            {position.freeLabel ? <span className={styles.free}>{position.freeLabel}</span> : null}
           </li>
         ))}
         {order.waiting.map((position) => (

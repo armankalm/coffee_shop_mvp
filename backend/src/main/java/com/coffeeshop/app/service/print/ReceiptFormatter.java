@@ -42,6 +42,10 @@ public class ReceiptFormatter {
                     item.getQuantity(),
                     item.getPrice()));
 
+            if (item.getFreeQuantity() > 0) {
+                sb.append(String.format("  * Бесплатно по бонусам: %d%n", item.getFreeQuantity()));
+            }
+
             // Toppings
             if (!item.getToppings().isEmpty()) {
                 String toppingNames = item.getToppings().stream()

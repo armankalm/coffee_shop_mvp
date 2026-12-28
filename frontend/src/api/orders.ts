@@ -7,6 +7,8 @@ export type OrderItemDto = {
   productName: string
   toppings: ToppingDto[]
   quantity: number
+  /** How many of them are free by bonuses; the price already excludes them. */
+  freeQuantity?: number
   price: number
 }
 
@@ -22,6 +24,8 @@ export type OrderDto = {
   orderDate: string | null
   status: string
   statusNameRu: string
+  /** Made by staff at the counter; the customer cannot cancel it. */
+  atCounter?: boolean
   total: number
   createdAt: string
   items: OrderItemDto[]
@@ -36,6 +40,12 @@ export type CreateOrderItemRequest = {
 export type CreateOrderRequest = {
   shopId: number
   customerName?: string
+  /** Staff only: the order is for a guest, not for the staff member. */
+  atCounter?: boolean
+  /** Staff only: the guest's bonus card number. */
+  loyaltyCode?: string
+  /** How many coffees to give for free by bonuses. */
+  freeCoffees?: number
   items: CreateOrderItemRequest[]
 }
 

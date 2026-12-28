@@ -1,3 +1,4 @@
+import { freeLabel } from '../bonus/bonus'
 import type { OrderPosition, OrderPositionStatus } from '../types'
 import { API_BASE_URL, apiGet, apiPatch, readAccessTokenFromStorage } from './client'
 
@@ -13,6 +14,7 @@ export type OrderItemBoardDto = {
   orderNumber: string
   title: string
   quantity: number
+  freeQuantity?: number
   status: OrderPositionStatus
   statusNameRu: string
   createdAt: string
@@ -31,6 +33,7 @@ export function nextStatus(status: OrderPositionStatus) {
 }
 
 export function toOrderPosition(dto: OrderItemBoardDto): OrderPosition {
+  const free = freeLabel(dto.quantity, dto.freeQuantity)
   return {
     id: String(dto.id),
     orderId: dto.orderId,
@@ -38,6 +41,7 @@ export function toOrderPosition(dto: OrderItemBoardDto): OrderPosition {
     title: dto.quantity > 1 ? `${dto.title} ×${dto.quantity}` : dto.title,
     status: dto.status,
     createdAt: dto.createdAt,
+    ...(free ? { freeLabel: free } : {}),
     ...(dto.comment ? { comment: dto.comment } : {}),
   }
 }

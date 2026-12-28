@@ -19,6 +19,7 @@ public class OrderItemBoardDto {
     private String orderNumber;
     private String title;
     private int quantity;
+    private int freeQuantity;
     private String status;
     private String statusNameRu;
     private Instant createdAt;
@@ -35,6 +36,7 @@ public class OrderItemBoardDto {
         dto.orderNumber = String.valueOf(daily != null ? daily : item.getOrder().getId());
         dto.title = item.getProduct().getName();
         dto.quantity = item.getQuantity();
+        dto.freeQuantity = item.getFreeQuantity();
         dto.status = item.getStatus().getCode();
         dto.statusNameRu = item.getStatus().getNameRu();
         dto.createdAt = item.getOrder().getCreatedAt();
@@ -55,6 +57,7 @@ public class OrderItemBoardDto {
     public String getOrderNumber() { return orderNumber; }
     public String getTitle() { return title; }
     public int getQuantity() { return quantity; }
+    public int getFreeQuantity() { return freeQuantity; }
     public String getStatus() { return status; }
     public String getStatusNameRu() { return statusNameRu; }
     public Instant getCreatedAt() { return createdAt; }

@@ -37,6 +37,11 @@
 - Screens under `/orders/*` must render loading/error states before showing an empty queue.
 - Kitchen position cards use framer-motion layout animations through `OrderPositionsGrid`.
 
+## Bonuses
+
+- `src/bonus`: `BonusCard` (Home, Profile) with the QR sheet, `QrScanner` (camera, `jsqr` loaded on demand) used by `GuestCard` in the POS.
+- Cart and POS preview the discount with `freeCoffeeDiscount`; the backend applies the same rule (most expensive coffee first).
+
 ## Styling
 
 - Global tokens are in `src/styles/tokens.css`. Customer screens use the light «Cream» theme

@@ -1,6 +1,7 @@
 package com.coffeeshop.app.service;
 
 import com.coffeeshop.app.config.AccessDeniedException;
+import com.coffeeshop.app.config.ApiException;
 import com.coffeeshop.app.domain.*;
 import com.coffeeshop.app.dto.order.CreateOrderRequest;
 import com.coffeeshop.app.dto.order.OrderDto;
@@ -35,6 +36,7 @@ public class OrderService {
     private final ApplicationEventPublisher eventPublisher;
     private final RefOrderStatusRepository refOrderStatusRepository;
     private final OrderDailyCounterRepository orderDailyCounterRepository;
+    private final LoyaltyService loyaltyService;
     private final ZoneId businessZone;
 
     public OrderService(OrderRepository orderRepository,
@@ -46,6 +48,7 @@ public class OrderService {
                         ApplicationEventPublisher eventPublisher,
                         RefOrderStatusRepository refOrderStatusRepository,
                         OrderDailyCounterRepository orderDailyCounterRepository,
+                        LoyaltyService loyaltyService,
                         @Value("${app.order.timezone:Asia/Almaty}") String businessZoneId) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
@@ -56,6 +59,7 @@ public class OrderService {
         this.eventPublisher = eventPublisher;
         this.refOrderStatusRepository = refOrderStatusRepository;
         this.orderDailyCounterRepository = orderDailyCounterRepository;
+        this.loyaltyService = loyaltyService;
         this.businessZone = ZoneId.of(businessZoneId);
     }
 
@@ -69,6 +73,22 @@ public class OrderService {
         if (!"OPEN".equals(shop.getStatus().getCode()) || !ShopAccess.isServed(shop)) {
             throw new IllegalStateException("Coffee shop is not accepting orders: " + shop.getName());
         }
+
+        // At the counter the order belongs to the guest whose card was scanned; without a card it
+        // stays with the staff member and earns no bonuses.
+        String loyaltyCode = request.getLoyaltyCode();
+        boolean hasCard = loyaltyCode != null && !loyaltyCode.isBlank();
+        if (request.isAtCounter()) {
+            if (!ShopAccess.accessibleShopIds(user, coffeeShopRepository).contains(shop.getId())) {
+                throw new AccessDeniedException("Shop " + shop.getId() + " is not accessible for " + userEmail);
+            }
+            if (hasCard) {
+                user = loyaltyService.findCustomer(loyaltyCode);
+            }
+        } else if (hasCard) {
+            throw new IllegalArgumentException("A bonus card can only be scanned at the counter");
+        }
+        boolean earnsBonuses = !request.isAtCounter() || hasCard;
 
         RefOrderStatus newStatus = refOrderStatusRepository.findByCode("NEW")
                 .orElseThrow(() -> new NoSuchElementException("Order status NEW not found in reference table"));
@@ -85,10 +105,10 @@ public class OrderService {
                 .customerName(customerName != null && !customerName.isBlank() ? customerName.trim() : null)
                 .dailyNumber(dailyNumber)
                 .orderDate(orderDate)
+                .atCounter(request.isAtCounter())
                 .total(BigDecimal.ZERO)
                 .build();
 
-        BigDecimal total = BigDecimal.ZERO;
         for (OrderItemRequest itemRequest : request.getItems()) {
             Product product = productRepository.findByIdWithToppings(itemRequest.getProductId())
                     .orElseThrow(() -> new NoSuchElementException("Product not found: " + itemRequest.getProductId()));
@@ -136,13 +156,16 @@ public class OrderService {
                     .toppings(toppings)
                     .quantity(itemRequest.getQuantity())
                     .price(itemPrice)
+                    .bonusCoffee(earnsBonuses && LoyaltyService.isCoffee(product))
                     .build();
 
             order.getItems().add(orderItem);
-            total = total.add(itemPrice);
         }
 
-        order.setTotal(total);
+        if (request.getFreeCoffees() > 0) {
+            loyaltyService.applyFreeCoffees(order, request.getFreeCoffees());
+        }
+        order.setTotal(order.getItems().stream().map(OrderItem::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add));
         Order saved = orderRepository.save(order);
         eventPublisher.publishEvent(new NewOrderEvent(this, saved.getId()));
         // Notify the shop's live pickup board and any customer tracking this order.
@@ -194,10 +217,21 @@ public class OrderService {
         if (!"NEW".equals(statusCode)) {
             throw new IllegalStateException("Cannot cancel order in status: " + statusCode);
         }
+        if (order.isAtCounter()) {
+            throw ApiException.forbidden("Заказ оформлен на кассе — отменить его может только бариста");
+        }
+        // The order stays NEW until its last item is started, so check the items as well.
+        if (order.getItems().stream().anyMatch(item -> !"NEW".equals(item.getStatus().getCode()))) {
+            throw new IllegalStateException("Cannot cancel order that is already being prepared: " + orderId);
+        }
 
         RefOrderStatus cancelledStatus = refOrderStatusRepository.findByCode("CANCELLED")
                 .orElseThrow(() -> new NoSuchElementException("Order status CANCELLED not found in reference table"));
         order.setStatus(cancelledStatus);
-        return OrderDto.from(orderRepository.save(order));
+        // Takes the items off the kitchen board, so a cancelled order is not prepared.
+        order.getItems().forEach(item -> item.setStatus(cancelledStatus));
+        OrderDto result = OrderDto.from(orderRepository.save(order));
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(this, order.getShop().getId(), order.getId()));
+        return result;
     }
 }

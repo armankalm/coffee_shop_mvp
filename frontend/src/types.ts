@@ -134,4 +134,6 @@ export type OrderPosition = {
   status: OrderPositionStatus
   createdAt: string
   comment?: string
+  /** Set when some of the cups are free by bonuses. */
+  freeLabel?: string
 }

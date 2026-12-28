@@ -962,6 +962,7 @@
   max-height: 88vh;
   margin: 0 auto;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 10px var(--space-5) calc(26px + var(--safe-bottom));
   border-radius: 28px 28px 0 0;
   background: var(--surface);
@@ -1435,4 +1436,30 @@ li[data-current='true'] .dot {
   color: var(--text-muted);
   font-size: 14px;
   line-height: 1.45;
+}
+
+.bonusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bonusRow small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.orderItem .freeNote {
+  color: var(--success);
+  font-weight: 600;
 }
