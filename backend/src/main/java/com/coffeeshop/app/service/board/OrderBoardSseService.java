@@ -77,6 +77,14 @@ public class OrderBoardSseService {
                 .collect(Collectors.toList());
     }
 
+    /** Browsers reconnect by themselves; those who lost access are then rejected. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onStaffAccessChanged(StaffAccessChangedEvent event) {
+        for (Long shopId : event.shopIds()) {
+            emittersByShop.getOrDefault(shopId, new CopyOnWriteArrayList<>()).forEach(SseEmitter::complete);
+        }
+    }
+
     private void broadcast(Long shopId) {
         CopyOnWriteArrayList<SseEmitter> emitters = emittersByShop.get(shopId);
         if (emitters == null || emitters.isEmpty()) {

@@ -44,9 +44,9 @@ describe('positions api', () => {
       boardDto({ id: 7, quantity: 2, comment: 'Корица' }),
     ])
 
-    const positions = await getPositions()
+    const positions = await getPositions(3)
 
-    expect(mockedApiGet).toHaveBeenCalledWith('/admin/order-items')
+    expect(mockedApiGet).toHaveBeenCalledWith('/admin/order-items?shopId=3')
     expect(positions).toEqual([
       {
         id: '7',
@@ -63,7 +63,7 @@ describe('positions api', () => {
   it('omits comment when the backend returns null', async () => {
     mockedApiGet.mockResolvedValue([boardDto({ comment: null })])
 
-    const [position] = await getPositions()
+    const [position] = await getPositions(1)
 
     expect(position).not.toHaveProperty('comment')
   })

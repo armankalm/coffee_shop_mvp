@@ -1,5 +1,6 @@
 package com.coffeeshop.app.controller;
 
+import com.coffeeshop.app.domain.Company;
 import com.coffeeshop.app.dto.admin.*;
 import com.coffeeshop.app.dto.order.OrderDto;
 import com.coffeeshop.app.dto.order.OrderItemBoardDto;
@@ -9,6 +10,7 @@ import com.coffeeshop.app.dto.shop.CityDto;
 import com.coffeeshop.app.dto.shop.CoffeeShopDto;
 import com.coffeeshop.app.service.AdminService;
 import com.coffeeshop.app.service.CityService;
+import com.coffeeshop.app.service.NetworkAccessGuard;
 import com.coffeeshop.app.service.board.KitchenBoardSseService;
 import com.coffeeshop.app.service.board.OrderBoardSseService;
 import org.springframework.http.MediaType;
@@ -29,15 +31,18 @@ public class AdminController {
 
     private final AdminService adminService;
     private final CityService cityService;
+    private final NetworkAccessGuard networkAccess;
     private final OrderBoardSseService orderBoardSseService;
     private final KitchenBoardSseService kitchenBoardSseService;
 
     public AdminController(AdminService adminService,
                            CityService cityService,
+                           NetworkAccessGuard networkAccess,
                            OrderBoardSseService orderBoardSseService,
                            KitchenBoardSseService kitchenBoardSseService) {
         this.adminService = adminService;
         this.cityService = cityService;
+        this.networkAccess = networkAccess;
         this.orderBoardSseService = orderBoardSseService;
         this.kitchenBoardSseService = kitchenBoardSseService;
     }
@@ -111,60 +116,73 @@ public class AdminController {
 
     @PostMapping("/shops")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<CoffeeShopDto> createShop(@Valid @RequestBody CreateShopRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createShop(request));
+    public ResponseEntity<CoffeeShopDto> createShop(
+            Authentication authentication,
+            @Valid @RequestBody CreateShopRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminService.createShop(request, networkAccess.companyOf(authentication.getName())));
     }
 
     @PutMapping("/shops/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<CoffeeShopDto> updateShop(
+            Authentication authentication,
             @PathVariable("id") Long id,
             @Valid @RequestBody CreateShopRequest request) {
+        networkAccess.requireShop(authentication.getName(), id);
         return ResponseEntity.ok(adminService.updateShop(id, request));
     }
 
     @DeleteMapping("/shops/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<Void> deleteShop(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteShop(Authentication authentication, @PathVariable("id") Long id) {
+        networkAccess.requireShop(authentication.getName(), id);
         adminService.deleteShop(id);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/products")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<List<ProductDto>> getProducts(@RequestParam("shopId") Long shopId) {
+    public ResponseEntity<List<ProductDto>> getProducts(Authentication authentication, @RequestParam("shopId") Long shopId) {
+        networkAccess.requireShop(authentication.getName(), shopId);
         return ResponseEntity.ok(adminService.getProducts(shopId));
     }
 
     @PostMapping("/products")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<ProductDto> createProduct(@Valid @RequestBody CreateProductRequest request) {
+    public ResponseEntity<ProductDto> createProduct(Authentication authentication, @Valid @RequestBody CreateProductRequest request) {
+        networkAccess.requireShop(authentication.getName(), request.getShopId());
         return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createProduct(request));
     }
 
     @PutMapping("/products/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<ProductDto> updateProduct(
+            Authentication authentication,
             @PathVariable("id") Long id,
             @Valid @RequestBody CreateProductRequest request) {
+        networkAccess.requireProduct(authentication.getName(), id);
+        networkAccess.requireShop(authentication.getName(), request.getShopId());
         return ResponseEntity.ok(adminService.updateProduct(id, request));
     }
 
     @DeleteMapping("/products/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<Void> deleteProduct(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteProduct(Authentication authentication, @PathVariable("id") Long id) {
+        networkAccess.requireProduct(authentication.getName(), id);
         adminService.deleteProduct(id);
         return ResponseEntity.noContent().build();
     }
 
+    // Toppings and cities are shared by every network, so only super admins may change them.
     @PostMapping("/toppings")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ToppingDto> createTopping(@Valid @RequestBody CreateToppingRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createTopping(request));
     }
 
     @PutMapping("/toppings/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ToppingDto> updateTopping(
             @PathVariable("id") Long id,
             @Valid @RequestBody CreateToppingRequest request) {
@@ -172,7 +190,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/toppings/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteTopping(@PathVariable("id") Long id) {
         adminService.deleteTopping(id);
         return ResponseEntity.noContent().build();
@@ -180,35 +198,46 @@ public class AdminController {
 
     @GetMapping("/users")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<List<UserDto>> getAllUsers() {
-        return ResponseEntity.ok(adminService.getAllUsers());
+    public ResponseEntity<List<UserDto>> getAllUsers(Authentication authentication) {
+        Company network = networkAccess.companyOf(authentication.getName());
+        return ResponseEntity.ok(network == null
+                ? adminService.getAllUsers()
+                : adminService.getNetworkStaff(network.getId()));
     }
 
     @GetMapping("/users/{userId}/shops")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
-    public ResponseEntity<List<CoffeeShopDto>> getAssignedShops(@PathVariable("userId") Long userId) {
+    public ResponseEntity<List<CoffeeShopDto>> getAssignedShops(Authentication authentication, @PathVariable("userId") Long userId) {
+        networkAccess.requireStaffMember(authentication.getName(), userId);
         return ResponseEntity.ok(adminService.getAssignedShops(userId));
     }
 
     @PostMapping("/users/{userId}/shops/{shopId}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<UserDto> assignShop(
+            Authentication authentication,
             @PathVariable("userId") Long userId,
             @PathVariable("shopId") Long shopId) {
+        networkAccess.requireStaffMember(authentication.getName(), userId);
+        networkAccess.requireShop(authentication.getName(), shopId);
         return ResponseEntity.ok(adminService.assignShop(userId, shopId));
     }
 
     @DeleteMapping("/users/{userId}/shops/{shopId}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<UserDto> unassignShop(
+            Authentication authentication,
             @PathVariable("userId") Long userId,
             @PathVariable("shopId") Long shopId) {
+        networkAccess.requireStaffMember(authentication.getName(), userId);
+        networkAccess.requireShop(authentication.getName(), shopId);
         return ResponseEntity.ok(adminService.unassignShop(userId, shopId));
     }
 
     @PostMapping("/orders/{id}/print")
     @PreAuthorize("hasAnyRole('BARISTA', 'MANAGER', 'ADMIN')")
-    public ResponseEntity<Void> printOrder(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> printOrder(Authentication authentication, @PathVariable("id") Long id) {
+        adminService.getOrderById(authentication.getName(), id); // only orders of an accessible shop
         adminService.printOrder(id);
         return ResponseEntity.ok().build();
     }
@@ -220,14 +249,14 @@ public class AdminController {
     }
 
     @PostMapping("/cities")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<CityDto> createCity(@Valid @RequestBody CreateCityRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(cityService.createCity(request.getName(), request.getRegion(), request.getCountry()));
     }
 
     @PutMapping("/cities/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<CityDto> updateCity(
             @PathVariable("id") Long id,
             @Valid @RequestBody CreateCityRequest request) {
@@ -236,7 +265,7 @@ public class AdminController {
     }
 
     @DeleteMapping("/cities/{id}")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteCity(@PathVariable("id") Long id) {
         cityService.deleteCity(id);
         return ResponseEntity.noContent().build();

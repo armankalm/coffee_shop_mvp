@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
@@ -19,13 +19,6 @@ type LoadState =
   | { status: 'ready'; products: ProductDto[] }
 
 type MenuSection = { code: string; title: string; products: ProductDto[] }
-
-/** Height of the sticky shop line + search + category tabs. */
-const SPY_OFFSET_PX = 170
-
-function lockSpy(lockedUntil: { current: number }, ms: number) {
-  lockedUntil.current = Date.now() + ms
-}
 
 function sectionId(code: string) {
   return `menu-section-${code}`
@@ -83,7 +76,6 @@ export function CatalogScreen() {
   const [query, setQuery] = useState('')
   const [onlyFavorites, setOnlyFavorites] = useState(false)
   const [activeCode, setActiveCode] = useState<string | null>(null)
-  const spyLockedUntil = useRef(0)
 
   useEffect(() => {
     if (!shop) return
@@ -131,41 +123,23 @@ export function CatalogScreen() {
     return Array.from(byCategory.values())
   }, [state, query, onlyFavorites, favoriteProductIds])
 
-  const currentCode = sections.some((section) => section.code === activeCode) ? activeCode : (sections[0]?.code ?? null)
-
-  // Scroll-spy: highlight the last section whose top passed under the sticky header;
-  // at the very bottom the last section wins (it may be too short to reach the top).
-  useEffect(() => {
-    if (sections.length === 0) return
-
-    function onScroll() {
-      if (Date.now() < spyLockedUntil.current) return
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
-      let code = sections[0]!.code
-      if (atBottom && window.scrollY > 0) {
-        code = sections[sections.length - 1]!.code
-      } else {
-        for (const section of sections) {
-          const top = document.getElementById(sectionId(section.code))?.getBoundingClientRect().top
-          if (top !== undefined && top <= SPY_OFFSET_PX) code = section.code
-        }
-      }
-      setActiveCode(code)
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [sections])
+  /** null means «Все»; also the fallback when the chosen category has nothing to show. */
+  const currentCode = sections.some((section) => section.code === activeCode) ? activeCode : null
+  const visibleSections = currentCode ? sections.filter((section) => section.code === currentCode) : sections
 
   if (!shop) {
     return <Navigate to="/locations" replace />
   }
 
-  function jumpTo(code: string) {
+  function selectCategory(code: string | null) {
     setActiveCode(code)
-    // Don't let the smooth scroll animation re-highlight the sections it passes.
-    lockSpy(spyLockedUntil, 900)
-    document.getElementById(sectionId(code))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    window.scrollTo(0, 0)
+  }
+
+  function search(value: string) {
+    setQuery(value)
+    // Search the whole menu, not just the category that happened to be open.
+    setActiveCode(null)
   }
 
   return (
@@ -184,10 +158,10 @@ export function CatalogScreen() {
               placeholder="Найти напиток"
               aria-label="Поиск по меню"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => search(event.target.value)}
             />
             {query ? (
-              <button className={styles.searchClear} type="button" aria-label="Очистить поиск" onClick={() => setQuery('')}>
+              <button className={styles.searchClear} type="button" aria-label="Очистить поиск" onClick={() => search('')}>
                 <Icon name="close" size={16} />
               </button>
             ) : null}
@@ -207,17 +181,17 @@ export function CatalogScreen() {
 
         {sections.length > 1 ? (
           <div className={styles.cats} role="tablist" aria-label="Категории">
-            {sections.map((section) => (
+            {[{ code: null, title: 'Все' }, ...sections].map(({ code, title }) => (
               <button
-                aria-controls={sectionId(section.code)}
-                aria-selected={section.code === currentCode}
+                aria-controls="menu-list"
+                aria-selected={code === currentCode}
                 className={styles.cat}
-                key={section.code}
-                onClick={() => jumpTo(section.code)}
+                key={code ?? 'all'}
+                onClick={() => selectCategory(code)}
                 role="tab"
                 type="button"
               >
-                {section.title}
+                {title}
               </button>
             ))}
           </div>
@@ -232,12 +206,12 @@ export function CatalogScreen() {
         </p>
       ) : null}
 
-      {state.status === 'ready'
-        ? sections.map((section) => (
+      {visibleSections.length > 0 ? (
+        <div id="menu-list">
+          {visibleSections.map((section) => (
             <section
               className={styles.menuSection}
               id={sectionId(section.code)}
-              data-code={section.code}
               key={section.code}
               aria-labelledby={`${sectionId(section.code)}-title`}
             >
@@ -248,8 +222,9 @@ export function CatalogScreen() {
                 <MenuRow key={product.id} product={product} />
               ))}
             </section>
-          ))
-        : null}
+          ))}
+        </div>
+      ) : null}
 
       {state.status === 'ready' && sections.length === 0 ? (
         <div className={styles.empty}>

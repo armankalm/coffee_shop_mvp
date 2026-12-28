@@ -30,6 +30,8 @@ class EntityRelationshipTest {
     @Autowired
     private FavoriteItemRepository favoriteItemRepository;
     @Autowired
+    private CompanyRepository companyRepository;
+    @Autowired
     private CityRepository cityRepository;
     @Autowired
     private RefUserRoleRepository refUserRoleRepository;
@@ -50,6 +52,7 @@ class EntityRelationshipTest {
     private City almatyCity;
     private City defaultCity;
     private CoffeeShop defaultShop;
+    private Company network;
 
     @BeforeEach
     void setUp() {
@@ -65,8 +68,9 @@ class EntityRelationshipTest {
                 RefToppingType.builder().code("MILK").nameRu("Молоко").nameEn("Milk").build());
         almatyCity = cityRepository.save(City.builder().name("Almaty").active(true).build());
         defaultCity = cityRepository.save(City.builder().name("City").active(true).build());
+        network = companyRepository.save(Company.builder().name("Network").build());
         defaultShop = coffeeShopRepository.save(CoffeeShop.builder()
-                .name("Default Shop").city(defaultCity).address("Addr").status(openStatus).build());
+                .name("Default Shop").city(defaultCity).address("Addr").company(network).status(openStatus).build());
     }
 
     @Test
@@ -87,6 +91,7 @@ class EntityRelationshipTest {
                 .name("Central Coffee")
                 .city(almatyCity)
                 .address("Dostyk 1")
+                .company(network)
                 .status(openStatus)
                 .build();
         CoffeeShop saved = coffeeShopRepository.save(shop);

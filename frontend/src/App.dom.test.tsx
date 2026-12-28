@@ -9,7 +9,7 @@ import { AuthProvider } from './auth/AuthContext'
 import { CartProvider } from './cart/CartContext'
 import { FavoritesProvider } from './favorites/FavoritesContext'
 import { ShopProvider } from './shop/ShopContext'
-import { cleanupDocument, renderIntoDocument, waitFor } from './testUtils/dom'
+import { cleanupDocument, clickElement, renderIntoDocument, typeInto, waitFor } from './testUtils/dom'
 
 const mockProductsApi = vi.hoisted(() => ({
   getProducts: vi.fn(),
@@ -114,6 +114,33 @@ describe('App async routes', () => {
       expect(container.textContent).toContain('Coffee')
       expect(container.textContent).not.toContain('Sold out raf')
     })
+  })
+
+  it('shows only the chosen category, and searches the whole menu', async () => {
+    const product = (id: number, name: string, category: string) => ({
+      id,
+      name,
+      category,
+      categoryNameRu: category,
+      basePrice: 1000,
+      available: true,
+      imagePath: null,
+      description: null,
+      availableToppings: [],
+    })
+    mockProductsApi.getProducts.mockResolvedValue([product(1, 'Latte', 'Coffee'), product(2, 'Sencha', 'Tea')])
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    const { container } = await renderRoute('/catalog')
+    await waitFor(() => expect(container.textContent).toContain('Sencha'))
+    expect(container.textContent).toContain('Latte')
+
+    const tab = [...container.querySelectorAll('[role=tab]')].find((item) => item.textContent === 'Tea')!
+    await clickElement(tab)
+    expect(container.textContent).toContain('Sencha')
+    expect(container.textContent).not.toContain('Latte')
+
+    await typeInto(container.querySelector<HTMLInputElement>('input[type=search]')!, 'lat')
+    expect(container.textContent).toContain('Latte')
   })
 
   it('renders catalog API errors after the API rejects', async () => {

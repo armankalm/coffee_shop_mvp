@@ -26,6 +26,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
          com.coffeeshop.app.security.JwtProperties.class})
 class AuthControllerTest {
 
+    @MockBean
+    private com.coffeeshop.app.repository.UserRepository accountRepository;
+
+    @MockBean
+    private com.coffeeshop.app.service.PasswordService passwordService;
+
+    @MockBean
+    private com.coffeeshop.app.service.telegram.TelegramLoginService telegramLoginService;
+
+    @MockBean
+    private com.coffeeshop.app.security.RequestRateLimiter rateLimiter;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -34,6 +46,9 @@ class AuthControllerTest {
 
     @MockBean
     private AuthService authService;
+
+    @MockBean
+    private com.coffeeshop.app.service.telegram.TelegramInitDataValidator telegramInitDataValidator;
 
     @Test
     void requestCode_validEmail_returns200() throws Exception {

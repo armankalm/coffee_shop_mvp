@@ -1,5 +1,6 @@
 package com.coffeeshop.app.service;
 
+import com.coffeeshop.app.config.ApiException;
 import com.coffeeshop.app.domain.CoffeeShop;
 import com.coffeeshop.app.domain.RefUserRole;
 import com.coffeeshop.app.domain.User;
@@ -87,7 +88,8 @@ public class AuthService {
         }
     }
 
-    @Transactional
+    // noRollbackFor: the failed-attempt counter must survive the exception, or codes could be guessed without limit.
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
     public AuthResponse verifyCode(String email, String code) {
         email = email.toLowerCase(Locale.ROOT).trim();
         boolean valid = otpService.verifyCode(email, code);
@@ -98,10 +100,7 @@ public class AuthService {
         User user = userRepository.findByEmailWithRole(email)
                 .orElseThrow(() -> new IllegalStateException("User not found after OTP verification"));
 
-        String role = user.getRole().getCode();
-        String accessToken = tokenProvider.generateAccessToken(email, role);
-        String refreshToken = tokenProvider.generateRefreshToken(email, role);
-        return new AuthResponse(accessToken, refreshToken, email, role);
+        return issueTokens(user);
     }
 
     /**
@@ -121,10 +120,28 @@ public class AuthService {
             user.setName(name);
         }
 
-        String role = user.getRole().getCode();
-        String accessToken = tokenProvider.generateAccessToken(email, role);
-        String refreshToken = tokenProvider.generateRefreshToken(email, role);
-        return new AuthResponse(accessToken, refreshToken, email, role);
+        return issueTokens(user);
+    }
+
+    /**
+     * Signs in a Telegram Mini App user whose initData signature was already verified.
+     * Accounts are keyed by email everywhere (JWT subject), so a Telegram user gets a stable
+     * synthetic address tg&lt;telegramId&gt;@telegram.user and is auto-registered on first sign-in.
+     */
+    @Transactional(noRollbackFor = ApiException.class)
+    public AuthResponse loginWithTelegram(long telegramId, String name) {
+        String email = "tg" + telegramId + "@telegram.user";
+        if (!userRepository.existsByEmail(email)) {
+            self.tryRegisterUser(email);
+        }
+
+        User user = userRepository.findByEmailWithRole(email)
+                .orElseThrow(() -> new IllegalStateException("User not found after Telegram sign-in"));
+        if ((user.getName() == null || user.getName().isBlank()) && name != null && !name.isBlank()) {
+            user.setName(name);
+        }
+
+        return issueTokens(user);
     }
 
     @Transactional(readOnly = true)
@@ -137,9 +154,24 @@ public class AuthService {
         User user = userRepository.findByEmailWithRole(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + email));
 
+        if (tokenProvider.getVersionFromToken(refreshToken) != user.getTokenVersion()) {
+            throw new IllegalArgumentException("Refresh token was revoked");
+        }
+        return issueTokens(user);
+    }
+
+    /** The only place where sessions are created: blocked accounts never get one. */
+    public AuthResponse issueTokens(User user) {
+        if (user.isAccessBlocked()) {
+            throw ApiException.forbidden(user.getBlockedAt() != null
+                    ? "Аккаунт заблокирован. Обратитесь к администратору."
+                    : "Сеть кофеен заблокирована. Обратитесь к администратору.");
+        }
+        String email = user.getEmail();
         String role = user.getRole().getCode();
-        String newAccessToken = tokenProvider.generateAccessToken(email, role);
-        String newRefreshToken = tokenProvider.generateRefreshToken(email, role);
-        return new AuthResponse(newAccessToken, newRefreshToken, email, role);
+        return new AuthResponse(
+                tokenProvider.generateAccessToken(email, role, user.getTokenVersion()),
+                tokenProvider.generateRefreshToken(email, role, user.getTokenVersion()),
+                email, role);
     }
 }

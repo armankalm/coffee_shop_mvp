@@ -86,9 +86,7 @@ public class AdminService {
         // Staff (BARISTA/MANAGER/ADMIN) can only see orders for shops they are assigned to.
         User user = userRepository.findByEmailWithAssignedShops(userEmail)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + userEmail));
-        Set<Long> assignedShopIds = user.getAssignedShops().stream()
-                .map(CoffeeShop::getId)
-                .collect(Collectors.toSet());
+        Set<Long> assignedShopIds = ShopAccess.accessibleShopIds(user, coffeeShopRepository);
         if (assignedShopIds.isEmpty()) {
             return List.of();
         }
@@ -160,9 +158,7 @@ public class AdminService {
         // Staff (BARISTA/MANAGER/ADMIN) can only see items for shops they are assigned to.
         User user = userRepository.findByEmailWithAssignedShops(userEmail)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + userEmail));
-        Set<Long> assignedShopIds = user.getAssignedShops().stream()
-                .map(CoffeeShop::getId)
-                .collect(Collectors.toSet());
+        Set<Long> assignedShopIds = ShopAccess.accessibleShopIds(user, coffeeShopRepository);
         if (assignedShopIds.isEmpty()) {
             return List.of();
         }
@@ -251,11 +247,13 @@ public class AdminService {
         eventPublisher.publishEvent(new OrderStatusChangedEvent(this, order.getShop().getId(), order.getId()));
     }
 
-    public CoffeeShopDto createShop(CreateShopRequest request) {
+    /** @param company the network the new shop joins; null leaves it without a network */
+    public CoffeeShopDto createShop(CreateShopRequest request, Company company) {
         RefShopStatus status = resolveShopStatus(request.getStatusCode());
         City city = resolveCity(request.getCityId());
         CoffeeShop shop = CoffeeShop.builder()
                 .name(request.getName())
+                .company(company)
                 .city(city)
                 .address(request.getAddress())
                 .status(status)
@@ -414,6 +412,13 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
+    public List<UserDto> getNetworkStaff(Long companyId) {
+        return userRepository.findStaffByCompany(companyId).stream()
+                .map(UserDto::from)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<CoffeeShopDto> getAssignedShops(Long userId) {
         User user = userRepository.findByIdWithAssignedShops(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + userId));
@@ -447,9 +452,7 @@ public class AdminService {
 
     /** Throws AccessDeniedException unless the staff user is assigned to the given shop. */
     private void requireAssignedToShop(User user, Long shopId) {
-        boolean assigned = user.getAssignedShops().stream()
-                .anyMatch(s -> s.getId().equals(shopId));
-        if (!assigned) {
+        if (!ShopAccess.accessibleShopIds(user, coffeeShopRepository).contains(shopId)) {
             throw new com.coffeeshop.app.config.AccessDeniedException(
                     "You are not assigned to the shop for this order");
         }

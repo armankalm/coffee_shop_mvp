@@ -38,6 +38,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
          com.coffeeshop.app.security.JwtProperties.class})
 class AdminControllerTest {
 
+    @MockBean
+    private com.coffeeshop.app.repository.UserRepository accountRepository;
+
+    @MockBean
+    private com.coffeeshop.app.service.NetworkAccessGuard networkAccess;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -234,7 +240,7 @@ class AdminControllerTest {
         request.setAddress("123 St");
         request.setStatusCode("OPEN");
 
-        when(adminService.createShop(any(CreateShopRequest.class))).thenReturn(buildShopDto(2L, "New Shop"));
+        when(adminService.createShop(any(CreateShopRequest.class), any())).thenReturn(buildShopDto(2L, "New Shop"));
 
         mockMvc.perform(post("/api/admin/shops")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -354,7 +360,7 @@ class AdminControllerTest {
     // ---- Toppings ----
 
     @Test
-    @WithMockUser(username = "manager@test.com", roles = "MANAGER")
+    @WithMockUser(username = "root@test.com", roles = "SUPER_ADMIN")
     void createTopping_asManager_returnsCreatedTopping() throws Exception {
         CreateToppingRequest request = new CreateToppingRequest();
         request.setName("Oat Milk");
@@ -371,7 +377,7 @@ class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin@test.com", roles = "ADMIN")
+    @WithMockUser(username = "root@test.com", roles = "SUPER_ADMIN")
     void deleteTopping_existingTopping_returns204() throws Exception {
         doNothing().when(adminService).deleteTopping(1L);
 
@@ -431,5 +437,21 @@ class AdminControllerTest {
     void printOrder_unauthenticated_returns401() throws Exception {
         mockMvc.perform(post("/api/admin/orders/1/print"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(username = "admin@test.com", roles = "ADMIN")
+    void sharedToppings_asNetworkAdmin_returns403() throws Exception {
+        mockMvc.perform(delete("/api/admin/toppings/1")).andExpect(status().isForbidden());
+        verifyNoInteractions(adminService);
+    }
+
+    @Test
+    @WithMockUser(username = "manager@test.com", roles = "MANAGER")
+    void deleteProduct_ofAnotherNetwork_returns403() throws Exception {
+        doThrow(new com.coffeeshop.app.config.AccessDeniedException("another network"))
+                .when(networkAccess).requireProduct("manager@test.com", 1L);
+        mockMvc.perform(delete("/api/admin/products/1")).andExpect(status().isForbidden());
+        verifyNoInteractions(adminService);
     }
 }

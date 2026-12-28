@@ -20,7 +20,7 @@ class JwtTokenProviderTest {
 
     @Test
     void generateAndValidateAccessToken() {
-        String token = tokenProvider.generateAccessToken("user@example.com", "USER");
+        String token = tokenProvider.generateAccessToken("user@example.com", "USER", 0);
 
         assertThat(tokenProvider.validateToken(token)).isTrue();
         assertThat(tokenProvider.getEmailFromToken(token)).isEqualTo("user@example.com");
@@ -29,7 +29,7 @@ class JwtTokenProviderTest {
 
     @Test
     void generateAndValidateRefreshToken() {
-        String token = tokenProvider.generateRefreshToken("admin@example.com", "ADMIN");
+        String token = tokenProvider.generateRefreshToken("admin@example.com", "ADMIN", 0);
 
         assertThat(tokenProvider.validateToken(token)).isTrue();
         assertThat(tokenProvider.getEmailFromToken(token)).isEqualTo("admin@example.com");
@@ -43,7 +43,7 @@ class JwtTokenProviderTest {
 
     @Test
     void validateToken_tamperedToken_returnsFalse() {
-        String token = tokenProvider.generateAccessToken("user@example.com", "USER");
+        String token = tokenProvider.generateAccessToken("user@example.com", "USER", 0);
         String tampered = token.substring(0, token.length() - 5) + "XXXXX";
         assertThat(tokenProvider.validateToken(tampered)).isFalse();
     }
@@ -56,7 +56,7 @@ class JwtTokenProviderTest {
         shortProps.setRefreshTokenExpiration(604800000L);
         JwtTokenProvider shortProvider = new JwtTokenProvider(shortProps);
 
-        String token = shortProvider.generateAccessToken("user@example.com", "USER");
+        String token = shortProvider.generateAccessToken("user@example.com", "USER", 0);
         assertThat(shortProvider.validateToken(token)).isFalse();
     }
 }

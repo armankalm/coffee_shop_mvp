@@ -30,6 +30,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
          com.coffeeshop.app.security.JwtProperties.class})
 class UserControllerTest {
 
+    @MockBean
+    private com.coffeeshop.app.repository.UserRepository accountRepository;
+
+    @MockBean
+    private com.coffeeshop.app.service.PasswordService passwordService;
+
     @Autowired
     private MockMvc mockMvc;
 

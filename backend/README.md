@@ -6,7 +6,9 @@
 
 - Аутентификация по email + OTP (одноразовый код)
 - JWT токены (access + refresh)
-- Роли: USER, BARISTA, MANAGER, ADMIN
+- Вход также через Google, Telegram и по паролю (необязателен)
+- Сети кофеен (`companies`): сотрудники видят только кофейни своей сети
+- Роли: USER, BARISTA, MANAGER, ADMIN (своя сеть), SUPER_ADMIN (все сети)
 - Выбор кофейни и создание заказов с кастомизацией (топинги)
 - Сохранение любимых комбинаций напитков
 - Оплата через Kaspi и Stripe
@@ -114,6 +116,10 @@ OpenAPI JSON: http://localhost:8080/v3/api-docs
 ### Аутентификация
 - `POST /api/auth/request-code` — запрос OTP кода на email
 - `POST /api/auth/verify-code` — верификация OTP, получение JWT
+- `POST /api/auth/password` — вход по паролю (блокировка на 15 минут после 5 ошибок)
+- `POST /api/auth/telegram/start`, `POST /api/auth/telegram/status` — вход в браузере через бота
+- `PUT /api/users/me/password` — задать или сменить свой пароль
+- `/api/manage/**` — сети, кофейни, сотрудники, блокировки (ADMIN — своя сеть, SUPER_ADMIN — всё)
 - `POST /api/auth/refresh` — обновление access токена
 
 ### Города
@@ -165,7 +171,7 @@ OpenAPI JSON: http://localhost:8080/v3/api-docs
 - `PUT /api/admin/cities/{id}` — обновить город
 - `DELETE /api/admin/cities/{id}` — удалить город
 
-### Справочники (ADMIN)
+### Справочники (SUPER_ADMIN)
 - `GET/POST/PUT/DELETE /api/admin/reference/order-statuses` — статусы заказов
 - `GET/POST/PUT/DELETE /api/admin/reference/shop-statuses` — статусы кофеен
 - `GET/POST/PUT/DELETE /api/admin/reference/user-roles` — роли пользователей
@@ -209,4 +215,5 @@ OpenAPI JSON: http://localhost:8080/v3/api-docs
 | `USER` | Обычный пользователь: заказы, избранное, оплата |
 | `BARISTA` | Просмотр и обновление статусов заказов |
 | `MANAGER` | Управление меню, кофейнями, просмотр пользователей |
-| `ADMIN` | Полный доступ ко всем функциям |
+| `ADMIN` | Кофейни и сотрудники своей сети |
+| `SUPER_ADMIN` | Все сети, блокировки, пароли, справочники |

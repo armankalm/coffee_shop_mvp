@@ -1,7 +1,8 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-import type { AuthResponse } from '../api/auth'
+import { loginWithTelegram, type AuthResponse } from '../api/auth'
 import { disablePush } from '../push/push'
+import { getTelegramInitData } from '../telegram'
 
 const STORAGE_KEY = 'drinkit.auth'
 
@@ -15,6 +16,8 @@ export type AuthSession = {
 
 type AuthContextValue = {
   session: AuthSession | null
+  /** True while a Telegram Mini App auto sign-in is in flight. */
+  initializing: boolean
   login: (auth: AuthResponse) => void
   logout: () => void
 }
@@ -55,22 +58,50 @@ function readStoredSession(): AuthSession | null {
   }
 }
 
+function toSession(auth: AuthResponse): AuthSession {
+  const nextSession: AuthSession = {
+    accessToken: auth.accessToken,
+    refreshToken: auth.refreshToken,
+    email: auth.email,
+    role: auth.role,
+  }
+  if (auth.permissions) {
+    nextSession.permissions = auth.permissions
+  }
+  return nextSession
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() => readStoredSession())
+  // Opened as a Telegram Mini App without a session: sign in with Telegram before guarding routes.
+  const [initializing, setInitializing] = useState(() => !session && getTelegramInitData() !== '')
+
+  useEffect(() => {
+    if (!initializing) return
+    let cancelled = false
+    loginWithTelegram(getTelegramInitData())
+      .then((auth) => {
+        if (cancelled) return
+        const nextSession = toSession(auth)
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession))
+        setSession(nextSession)
+      })
+      // On failure fall back to the regular login screen.
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setInitializing(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [initializing])
 
   const value = useMemo<AuthContextValue>(
     () => ({
       session,
+      initializing,
       login: (auth) => {
-        const nextSession: AuthSession = {
-          accessToken: auth.accessToken,
-          refreshToken: auth.refreshToken,
-          email: auth.email,
-          role: auth.role,
-        }
-        if (auth.permissions) {
-          nextSession.permissions = auth.permissions
-        }
+        const nextSession = toSession(auth)
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession))
         setSession(nextSession)
       },
@@ -81,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(null)
       },
     }),
-    [session],
+    [session, initializing],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

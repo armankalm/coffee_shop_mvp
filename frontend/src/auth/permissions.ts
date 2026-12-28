@@ -5,12 +5,17 @@ export const ROLE_PERMISSIONS = {
   BARISTA: ['orders:read', 'orders:update-status', 'orders:print'],
   MANAGER: ['orders:*', 'products:*', 'shops:*'],
   ADMIN: ['orders:*', 'products:*', 'shops:*', 'users:*', 'roles:*'],
+  SUPER_ADMIN: ['*'],
 } as const satisfies Record<string, readonly Permission[]>
 
 export type KnownRole = keyof typeof ROLE_PERMISSIONS
 
 export const KITCHEN_BOARD_PERMISSION = 'orders:update-status'
 export const PRODUCTS_MANAGE_PERMISSION = 'products:update'
+/** Shops and staff of one's own network. */
+export const NETWORK_MANAGE_PERMISSION = 'users:update'
+/** All networks, blocking and passwords. */
+export const COMPANIES_MANAGE_PERMISSION = 'companies:update'
 
 export function getRolePermissions(role: string | null | undefined): readonly Permission[] {
   if (!role) return []
@@ -40,6 +45,7 @@ const ROLE_TITLES: Record<string, string> = {
   BARISTA: 'Бариста',
   MANAGER: 'Менеджер',
   ADMIN: 'Администратор',
+  SUPER_ADMIN: 'Супер-админ',
 }
 
 /** Russian title of a staff role, for headings in the staff workspace. */
@@ -48,6 +54,7 @@ export function staffRoleTitle(role: string | null | undefined) {
 }
 
 export function defaultLandingPath(role: string | null | undefined) {
+  if (hasPermission(role, COMPANIES_MANAGE_PERMISSION)) return '/manage'
   return hasPermission(role, KITCHEN_BOARD_PERMISSION) ? '/staff' : '/locations'
 }
 

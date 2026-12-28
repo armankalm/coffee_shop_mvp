@@ -461,13 +461,21 @@
 
 /* ---------- Menu ---------- */
 
-.menuTop {
+.menuTop,
+.stickyTop {
   position: sticky;
-  top: 0;
+  top: var(--safe-top);
   z-index: 3;
+  /* Covers the strip under the phone's status bar in the installed app. */
+  box-shadow: 0 calc(var(--safe-top) * -1) 0 var(--bg);
   margin: calc(var(--space-3) * -1) calc(var(--space-5) * -1) 0;
   padding: var(--space-3) var(--space-5) 0;
   background: var(--bg);
+}
+
+.stickyTop {
+  display: flex;
+  padding-bottom: var(--space-1);
 }
 
 .searchRow {
@@ -571,9 +579,8 @@
   content: '';
 }
 
-.menuSection {
-  /* Sticky shop line + search + category tabs. */
-  scroll-margin-top: 160px;
+.menuSection + .menuSection {
+  margin-top: var(--space-4);
 }
 
 .menuSectionTitle {
@@ -1410,4 +1417,22 @@ li[data-current='true'] .dot {
   from {
     transform: translateY(100%);
   }
+}
+
+.cardButton {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardIconSoft {
+  background: var(--accent-soft);
+}
+
+.installHelp {
+  margin: 10px 4px 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.45;
 }

@@ -1,5 +1,6 @@
 package com.coffeeshop.app.dto.admin;
 
+import com.coffeeshop.app.domain.CoffeeShop;
 import com.coffeeshop.app.domain.User;
 import com.coffeeshop.app.dto.shop.CoffeeShopDto;
 
@@ -19,6 +20,8 @@ public class UserDto {
     private String coffeeShopName;
     private CoffeeShopDto coffeeShop;
     private List<CoffeeShopDto> assignedShops;
+    private String companyName;
+    private boolean hasPassword;
 
     public static UserDto from(User user) {
         UserDto dto = new UserDto();
@@ -27,6 +30,7 @@ public class UserDto {
         dto.name = user.getName();
         dto.phone = user.getPhone();
         dto.role = user.getRole().getCode();
+        dto.hasPassword = user.getPasswordHash() != null;
         dto.createdAt = user.getCreatedAt();
         dto.coffeeShopId = user.getCoffeeShop() != null ? user.getCoffeeShop().getId() : null;
         dto.coffeeShopName = user.getCoffeeShop() != null ? user.getCoffeeShop().getName() : null;
@@ -49,12 +53,11 @@ public class UserDto {
         return dto;
     }
 
-    public static UserDto fromWithDetailsAndAssignedShops(User user) {
-        UserDto dto = fromWithDetails(user);
-        dto.assignedShops = user.getAssignedShops().stream()
-                .map(CoffeeShopDto::from)
-                .collect(Collectors.toList());
-        return dto;
+    /** Adds the network and the shops the user actually works in (see ShopAccess). */
+    public UserDto withStaffAccess(User user, List<CoffeeShop> accessibleShops) {
+        assignedShops = accessibleShops.stream().map(CoffeeShopDto::from).collect(Collectors.toList());
+        companyName = user.getCompany() != null ? user.getCompany().getName() : null;
+        return this;
     }
 
     public Long getId() { return id; }
@@ -67,4 +70,6 @@ public class UserDto {
     public String getCoffeeShopName() { return coffeeShopName; }
     public CoffeeShopDto getCoffeeShop() { return coffeeShop; }
     public List<CoffeeShopDto> getAssignedShops() { return assignedShops; }
+    public String getCompanyName() { return companyName; }
+    public boolean isHasPassword() { return hasPassword; }
 }

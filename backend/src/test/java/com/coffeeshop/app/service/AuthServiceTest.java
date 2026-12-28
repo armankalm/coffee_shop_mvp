@@ -116,7 +116,7 @@ class AuthServiceTest {
     void refresh_validToken_returnsNewTokens() {
         User user = User.builder().email("user@example.com").role(userRole).build();
         when(userRepository.findByEmailWithRole("user@example.com")).thenReturn(Optional.of(user));
-        String refreshToken = tokenProvider.generateRefreshToken("user@example.com", "USER");
+        String refreshToken = tokenProvider.generateRefreshToken("user@example.com", "USER", 0);
 
         AuthResponse response = authService.refresh(refreshToken);
 

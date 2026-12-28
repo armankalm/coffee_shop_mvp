@@ -1,5 +1,6 @@
 package com.coffeeshop.app.controller;
 
+import com.coffeeshop.app.config.ApiException;
 import com.coffeeshop.app.dto.auth.AuthResponse;
 import com.coffeeshop.app.service.AuthService;
 import com.coffeeshop.app.service.oauth.GoogleOAuthService;
@@ -101,6 +102,8 @@ public class OAuthController {
             params.put("email", auth.getEmail());
             params.put("role", auth.getRole());
             return redirectToFrontend(params, clearCookie);
+        } catch (ApiException e) {
+            return redirectToFrontend(Map.of("error", "blocked"), clearCookie);
         } catch (OAuthException e) {
             log.warn("Google sign-in failed: {}", e.getErrorCode(), e.getCause());
             return redirectToFrontend(Map.of("error", e.getErrorCode()), clearCookie);

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { getCurrentUser, updateProfile } from '../api/user'
 import { Button, SkeletonForm } from '../components'
+import { PasswordForm } from './PasswordForm'
 import loginStyles from './LoginScreen.module.css'
 import styles from './Screens.module.css'
 
@@ -12,6 +13,7 @@ export function EditProfileScreen() {
 
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [hasPassword, setHasPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -24,6 +26,7 @@ export function EditProfileScreen() {
         if (cancelled) return
         setName(user.name ?? '')
         setPhone(user.phone ?? '')
+        setHasPassword(user.hasPassword ?? false)
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof ApiError ? err.message : 'Не удалось загрузить профиль.')
@@ -99,6 +102,8 @@ export function EditProfileScreen() {
           </Button>
         </form>
       )}
+
+      {isLoading ? null : <PasswordForm hasPassword={hasPassword} />}
     </section>
   )
 }

@@ -39,6 +39,16 @@ app:
     vapid-private-key: ${VAPID_PRIVATE_KEY:}
     # Contact for push services, e.g. mailto:you@example.com
     vapid-subject: ${VAPID_SUBJECT:}
+  telegram:
+    # Bot that opens the app as a Telegram Mini App. Empty token -> bot disabled.
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    # HTTPS URL of the SPA shown inside Telegram. Empty -> app.frontend-url.
+    webapp-url: ${TELEGRAM_WEBAPP_URL:}
+    api-url: ${TELEGRAM_API_URL:https://api.telegram.org}
+  super-admin:
+    # Creates the first super admin on startup when there is none yet. Later changes are made in the app.
+    email: ${SUPER_ADMIN_EMAIL:}
+    password: ${SUPER_ADMIN_PASSWORD:}
 
 ---
 spring:

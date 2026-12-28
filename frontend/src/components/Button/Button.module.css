@@ -47,7 +47,7 @@
 }
 
 .light:hover {
-  background: #eef1f8;
+  background: color-mix(in srgb, var(--text) 86%, var(--bg));
 }
 
 .pill {

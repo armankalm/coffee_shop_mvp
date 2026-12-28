@@ -13,6 +13,7 @@ import { Icon, OrderProgress, SkeletonRows } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { formatMoney } from '../format'
 import { useRepeatOrder } from '../menu/useRepeatOrder'
+import { InstallAppCard } from './InstallAppCard'
 import styles from './Cream.module.css'
 
 /** Orders the customer is still waiting for (or can pick up right now). */
@@ -151,6 +152,8 @@ export function ProfileScreen() {
               <Icon name="right" size={18} className={styles.chevron} />
             </Link>
           ) : null}
+
+          <InstallAppCard />
 
           {hasActiveOrders ? (
             <section className={styles.section} aria-labelledby="active-orders-title">

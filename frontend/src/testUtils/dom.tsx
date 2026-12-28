@@ -56,3 +56,17 @@ export async function cleanupDocument() {
   })
   document.body.innerHTML = ''
 }
+
+/** Types into a controlled input: React only notices a value set through the native setter. */
+export async function typeInto(input: HTMLInputElement, value: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+export function findButton(text: string) {
+  const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.includes(text))
+  if (!button) throw new Error(`No button "${text}"`)
+  return button
+}

@@ -33,6 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
          com.coffeeshop.app.security.JwtProperties.class})
 class PaymentControllerTest {
 
+    @MockBean
+    private com.coffeeshop.app.repository.UserRepository accountRepository;
+
     @Autowired
     private MockMvc mockMvc;
 

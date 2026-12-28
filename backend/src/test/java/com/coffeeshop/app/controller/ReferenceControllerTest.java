@@ -30,6 +30,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
          com.coffeeshop.app.security.JwtProperties.class})
 class ReferenceControllerTest {
 
+    @MockBean
+    private com.coffeeshop.app.repository.UserRepository accountRepository;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -77,7 +80,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void getOrderStatusById_found_returnsDto() throws Exception {
         RefOrderStatusDto dto = RefOrderStatusDto.from(
                 RefOrderStatus.builder().id(1L).code("NEW").nameRu("Новый").nameEn("New").build());
@@ -90,7 +93,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void getOrderStatusById_notFound_returns404() throws Exception {
         when(referenceService.getOrderStatusById(99L))
                 .thenThrow(new NoSuchElementException("RefOrderStatus not found: 99"));
@@ -100,7 +103,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void createOrderStatus_validRequest_returnsCreated() throws Exception {
         RefOrderStatusRequest request = new RefOrderStatusRequest();
         request.setCode("NEW");
@@ -121,7 +124,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void createOrderStatus_missingCode_returns400() throws Exception {
         RefOrderStatusRequest request = new RefOrderStatusRequest();
         // code is null - validation should fail
@@ -149,7 +152,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void updateOrderStatus_asAdmin_returnsOk() throws Exception {
         RefOrderStatusRequest request = new RefOrderStatusRequest();
         request.setCode("NEW");
@@ -168,7 +171,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void deleteOrderStatus_existing_returnsNoContent() throws Exception {
         doNothing().when(referenceService).deleteOrderStatus(1L);
 
@@ -179,7 +182,7 @@ class ReferenceControllerTest {
     // --- Shop Statuses ---
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void getAllShopStatuses_returnsOk() throws Exception {
         RefShopStatusDto dto = RefShopStatusDto.from(
                 RefShopStatus.builder().id(1L).code("OPEN").nameRu("Открыто").nameEn("Open").build());
@@ -191,7 +194,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void createShopStatus_validRequest_returnsCreated() throws Exception {
         RefShopStatusRequest request = new RefShopStatusRequest();
         request.setCode("OPEN");
@@ -212,7 +215,7 @@ class ReferenceControllerTest {
     // --- User Roles ---
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void getAllUserRoles_returnsOk() throws Exception {
         RefUserRoleDto dto = RefUserRoleDto.from(
                 RefUserRole.builder().id(1L).code("USER").nameRu("Пользователь").nameEn("User")
@@ -228,7 +231,7 @@ class ReferenceControllerTest {
     // --- Topping Types ---
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void getAllToppingTypes_returnsOk() throws Exception {
         RefToppingTypeDto dto = RefToppingTypeDto.from(
                 RefToppingType.builder().id(1L).code("MILK").nameRu("Молоко").nameEn("Milk").build());
@@ -240,7 +243,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void deleteToppingType_existing_returnsNoContent() throws Exception {
         doNothing().when(referenceService).deleteToppingType(1L);
 
@@ -251,7 +254,7 @@ class ReferenceControllerTest {
     // --- Product Categories ---
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void getAllProductCategories_returnsOk() throws Exception {
         RefProductCategoryDto dto = RefProductCategoryDto.from(
                 RefProductCategory.builder().id(1L).code("COFFEE").nameRu("Кофе").nameEn("Coffee").icon("coffee").build());
@@ -279,7 +282,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void createProductCategory_asAdmin_returnsCreated() throws Exception {
         RefProductCategoryRequest request = new RefProductCategoryRequest();
         request.setCode("COFFEE");
@@ -299,7 +302,7 @@ class ReferenceControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "ADMIN")
+    @WithMockUser(roles = {"SUPER_ADMIN", "ADMIN"})
     void deleteProductCategory_notFound_returns404() throws Exception {
         doThrow(new NoSuchElementException("RefProductCategory not found: 99"))
                 .when(referenceService).deleteProductCategory(99L);

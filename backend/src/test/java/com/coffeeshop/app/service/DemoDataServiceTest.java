@@ -24,6 +24,7 @@ class DemoDataServiceTest {
 
     @Mock private CityRepository cityRepository;
     @Mock private CoffeeShopRepository coffeeShopRepository;
+    @Mock private CompanyRepository companyRepository;
     @Mock private ProductRepository productRepository;
     @Mock private ToppingRepository toppingRepository;
     @Mock private UserRepository userRepository;

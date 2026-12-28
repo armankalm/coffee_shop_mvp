@@ -24,21 +24,22 @@ public class JwtTokenProvider {
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String generateAccessToken(String email, String role) {
-        return buildToken(email, role, "ACCESS", jwtProperties.getAccessTokenExpiration());
+    public String generateAccessToken(String email, String role, int version) {
+        return buildToken(email, role, "ACCESS", version, jwtProperties.getAccessTokenExpiration());
     }
 
-    public String generateRefreshToken(String email, String role) {
-        return buildToken(email, role, "REFRESH", jwtProperties.getRefreshTokenExpiration());
+    public String generateRefreshToken(String email, String role, int version) {
+        return buildToken(email, role, "REFRESH", version, jwtProperties.getRefreshTokenExpiration());
     }
 
-    private String buildToken(String email, String role, String type, long expirationMs) {
+    private String buildToken(String email, String role, String type, int version, long expirationMs) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
         return Jwts.builder()
                 .subject(email)
                 .claim("role", role)
                 .claim("type", type)
+                .claim("ver", version)
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(signingKey)
@@ -55,6 +56,12 @@ public class JwtTokenProvider {
 
     public String getRoleFromToken(String token) {
         return parseClaims(token).get("role", String.class);
+    }
+
+    /** Token version of the account at issue time; tokens issued before versions existed count as 0. */
+    public int getVersionFromToken(String token) {
+        Integer version = parseClaims(token).get("ver", Integer.class);
+        return version != null ? version : 0;
     }
 
     public boolean validateToken(String token) {

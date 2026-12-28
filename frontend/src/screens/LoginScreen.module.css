@@ -101,3 +101,51 @@
   justify-content: center;
   gap: 10px;
 }
+
+.telegram {
+  display: grid;
+  gap: 10px;
+}
+
+.telegramButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #1c7fb8;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.telegramButton[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+.telegramHint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.telegramHint a {
+  color: var(--accent-alt);
+  font-weight: 700;
+}
+
+.passwordForm {
+  margin-top: 32px;
+}
+
+.success {
+  margin: 0;
+  color: var(--success);
+  font-size: 14px;
+  font-weight: 600;
+}

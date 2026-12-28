@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кухонная доска</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#17110D; --surface:#211915; --surface-2:#2B211B; --border:rgba(245,239,232,.08);
+    --accent:#D9A066; --accent-ink:#17110D; --text:#F5EFE8; --muted:#A8988A;
+    --ok:#6FCF97; --warn:#F2B54A; --late:#F07167;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:#0C0907;color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:32px 16px 64px}
+  .intro{max-width:1280px;margin:0 auto 24px}
+  .intro h1{font-size:28px;margin:0 0 8px}
+  .intro p{color:var(--muted);margin:0;max-width:80ch;line-height:1.55}
+  svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  svg.i.sm{width:16px;height:16px}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  .tablet{max-width:1280px;margin:0 auto;background:var(--bg);border-radius:28px;box-shadow:0 0 0 12px #1F1915,0 30px 60px rgba(0,0,0,.5);overflow:hidden;position:relative}
+  .head{display:flex;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid var(--border)}
+  .head h2{margin:0;font-size:22px}
+  .head .sub{color:var(--muted);font-size:14px}
+  .back{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:12px;background:var(--surface);font-weight:600;font-size:14px}
+  .legend{margin-left:auto;display:flex;gap:14px;font-size:13px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:50%;display:block}
+  .clock{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-left:12px}
+
+  .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:20px 24px 96px;min-height:640px}
+  .col{background:rgba(245,239,232,.025);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .col-h{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 2px}
+  .col-h h3{margin:0;font-size:17px;display:flex;align-items:center;gap:10px}
+  .count{min-width:30px;height:30px;padding:0 9px;border-radius:15px;display:inline-grid;place-items:center;font-size:15px;font-weight:700;background:var(--surface-2)}
+  .col.new .count{background:var(--accent);color:var(--accent-ink)}
+  .col-h small{color:var(--muted);font-size:13px}
+
+  .card{background:var(--surface);border-radius:16px;padding:14px 14px 12px;display:grid;gap:10px;border-left:5px solid var(--surface-2);min-height:128px;transition:background .2s}
+  .card:hover{background:var(--surface-2)}
+  .card.warn{border-left-color:var(--warn)} .card.late{border-left-color:var(--late)} .card.fresh{border-left-color:var(--ok)}
+  .top{display:flex;align-items:center;gap:10px}
+  .ord{font-size:15px;font-weight:700;background:var(--bg);border-radius:8px;padding:4px 8px;font-variant-numeric:tabular-nums}
+  .timer{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .warn .timer{color:var(--warn)} .late .timer{color:var(--late)} .fresh .timer{color:var(--muted)}
+  .title{font-size:21px;font-weight:700;line-height:1.2}
+  .mods{font-size:14px;color:var(--muted);margin-top:-6px}
+  .comment{display:flex;gap:8px;align-items:flex-start;background:rgba(242,181,74,.12);color:#F7CE7E;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:500}
+  .act{display:flex;align-items:center;gap:8px}
+  .act .go{flex:1;height:52px;border-radius:12px;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--surface-2)}
+  .col.new .go{background:var(--accent);color:var(--accent-ink)}
+  .col.prog .go{background:var(--ok);color:#0D2417}
+  .col.ready .go{background:var(--text);color:var(--bg)}
+  .act .more{width:52px;height:52px;border-radius:12px;background:var(--bg);display:grid;place-items:center;color:var(--muted)}
+  .siblings{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+  .siblings b{color:var(--text);font-weight:600}
+
+  .group{background:var(--surface);border-radius:16px;padding:14px;display:grid;gap:10px}
+  .group .bigno{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .group ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+  .group li{display:flex;gap:8px;align-items:center}
+  .group li svg{color:var(--ok)}
+  .group .who{font-size:13px;color:var(--muted)}
+
+  .empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:14px;border:2px dashed var(--border);border-radius:16px;padding:20px}
+
+  .toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);border-radius:14px;height:60px;display:flex;align-items:center;gap:14px;padding:0 10px 0 20px;font-size:16px;font-weight:500;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .toast b{font-weight:700}
+  .toast button{height:44px;padding:0 18px;border-radius:10px;background:var(--bg);color:var(--accent);font-weight:700;display:flex;align-items:center;gap:6px}
+  .toast .bar{position:absolute;left:12px;right:12px;bottom:6px;height:3px;border-radius:2px;background:rgba(23,17,13,.15);overflow:hidden}
+  .toast .bar i{display:block;height:100%;width:60%;background:#8A5A2B}
+
+  .notes{max-width:1280px;margin:28px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .note{background:#1A1410;border-radius:16px;padding:16px;font-size:14px;line-height:1.5;color:var(--muted)}
+  .note b{color:var(--text);display:block;margin-bottom:4px;font-size:15px}
+
+  @media (max-width:900px){.cols{grid-template-columns:1fr}.legend{display:none}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+</svg>
+
+<header class="intro">
+  <h1>Кухонная доска — канбан</h1>
+  <p>Все три статуса на одном экране планшета, FIFO в каждой колонке. Цвет полоски и таймера показывает SLA, причём не только цветом — у просроченных есть иконка. Действие подписано следующим шагом, после каждого тапа — тост с отменой на 5 секунд. На мобильном колонки складываются в табы, как сейчас.</p>
+</header>
+
+<div class="tablet">
+  <header class="head">
+    <button class="back"><svg class="i sm" aria-hidden="true"><use href="#left"/></svg>Рабочее место</button>
+    <div><h2>Заказы</h2><div class="sub">Абая 52 · смена с 08:00</div></div>
+    <div class="legend" aria-label="Легенда таймеров">
+      <span><i style="background:var(--ok)"></i>до 3 мин</span>
+      <span><i style="background:var(--warn)"></i>3–6 мин</span>
+      <span><i style="background:var(--late)"></i>больше 6 мин</span>
+    </div>
+    <div class="clock">09:14</div>
+  </header>
+
+  <div class="cols">
+    <!-- NEW -->
+    <section class="col new" aria-labelledby="c-new">
+      <div class="col-h"><h3 id="c-new">Новые <span class="count">4</span></h3><small>старые сверху</small></div>
+
+      <article class="card late">
+        <div class="top"><span class="ord">№24</span><span class="timer"><svg class="i sm" aria-hidden="true"><use href="#alert"/></svg>7:42</span></div>
+        <div class="title">Раф лавандовый, M</div>
+        <div class="mods">Овсяное молоко · ваниль</div>
+        <div class="comment"><svg class="i sm" aria-hidden="true"><use href="#msg"/></svg>Без сахара, погорячее</div>
+        <div class="siblings"><svg class="i sm" aria-hidden="true"><use href="#link"/></svg>В заказе ещё: <b>Круассан</b></div>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#play"/></svg>Начать</button><button class="more" aria-label="Ещё действия"><svg class="i"><use href="#dots"/></svg></button></div>
+      </article>
+
+      <article class="card warn">
+        <div class="top"><span class="ord">№25</span><span class="timer"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>4:10</span></div>
+        <div class="title">Капучино, L</div>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#play"/></svg>Начать</button><button class="more" aria-label="Ещё действия"><svg class="i"><use href="#dots"/></svg></button></div>
+      </article>
+
+      <article class="card fresh">
+        <div class="top"><span class="ord">№28</span><span class="timer"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>0:48</span></div>
+        <div class="title">Флэт уайт, M</div>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#play"/></svg>Начать</button><button class="more" aria-label="Ещё действия"><svg class="i"><use href="#dots"/></svg></button></div>
+      </article>
+    </section>
+
+    <!-- IN PROGRESS -->
+    <section class="col prog" aria-labelledby="c-prog">
+      <div class="col-h"><h3 id="c-prog">В работе <span class="count">2</span></h3><small>в среднем 3:40</small></div>
+
+      <article class="card warn">
+        <div class="top"><span class="ord">№27</span><span class="timer"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>5:05</span></div>
+        <div class="title">Латте, M × 2</div>
+        <div class="siblings"><svg class="i sm" aria-hidden="true"><use href="#link"/></svg>В заказе ещё: <b>Круассан</b> (готов)</div>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Готово</button><button class="more" aria-label="Ещё действия"><svg class="i"><use href="#dots"/></svg></button></div>
+      </article>
+
+      <article class="card fresh">
+        <div class="top"><span class="ord">№26</span><span class="timer"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>1:30</span></div>
+        <div class="title">Матча латте, M</div>
+        <div class="mods">Кокосовое молоко</div>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#check"/></svg>Готово</button><button class="more" aria-label="Ещё действия"><svg class="i"><use href="#dots"/></svg></button></div>
+      </article>
+    </section>
+
+    <!-- READY -->
+    <section class="col ready" aria-labelledby="c-ready">
+      <div class="col-h"><h3 id="c-ready">Готовы к выдаче <span class="count">2</span></h3><small>по заказам</small></div>
+
+      <article class="group">
+        <div style="display:flex;align-items:center;gap:12px"><span class="bigno">№23</span><span class="who">ждёт 2:10<br>Push отправлен</span></div>
+        <ul><li><svg class="i sm" aria-hidden="true"><use href="#check"/></svg>Американо, L</li><li><svg class="i sm" aria-hidden="true"><use href="#check"/></svg>Чизкейк</li></ul>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#hand"/></svg>Выдать заказ</button></div>
+      </article>
+
+      <article class="group">
+        <div style="display:flex;align-items:center;gap:12px"><span class="bigno">№22</span><span class="who">ждёт 0:40</span></div>
+        <ul><li><svg class="i sm" aria-hidden="true"><use href="#check"/></svg>Капучино, M</li></ul>
+        <div class="act"><button class="go"><svg class="i" aria-hidden="true"><use href="#hand"/></svg>Выдать заказ</button></div>
+      </article>
+    </section>
+  </div>
+
+  <div class="toast" role="status">
+    <span><b>№21 Эспрессо</b> → В работе</span>
+    <button><svg class="i sm" aria-hidden="true"><use href="#undo"/></svg>Отменить</button>
+    <span class="bar"><i></i></span>
+  </div>
+</div>
+
+<section class="notes">
+  <div class="note"><b>B1 — отмена вместо подтверждений</b>Подтверждающие диалоги тормозят бариста в час пик. Optimistic-update уже есть в <code>KitchenBoardContext</code> — достаточно отложить запрос на 5 с или отправить обратный переход.</div>
+  <div class="note"><b>B2 — канбан на ≥ 1024px</b>Те же <code>OrderPositionsGrid</code>/<code>PositionCard</code>, только три колонки. Роуты <code>/orders/*</code> можно оставить как фокус-режим «одна колонка, 4 в ряд» по ТЗ.</div>
+  <div class="note"><b>B3 — SLA не только цветом</b>Полоска слева + цвет таймера + иконка тревоги для просроченных. Пороги вынести в настройки кофейни.</div>
+  <div class="note"><b>B4 — связь позиций заказа</b>«В заказе ещё: …» на карточке; в «Готовы» позиции собираются в один заказ с крупным номером — его бариста и выкрикивает.</div>
+</section>
+</body>
+</html>

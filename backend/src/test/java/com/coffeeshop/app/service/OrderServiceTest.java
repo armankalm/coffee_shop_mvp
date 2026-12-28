@@ -70,7 +70,7 @@ class OrderServiceTest {
 
         user = User.builder().id(1L).email("test@example.com").role(userRole).build();
         City almatyCity = City.builder().id(1L).name("Almaty").active(true).build();
-        shop = CoffeeShop.builder().id(1L).name("Test Shop").city(almatyCity)
+        shop = CoffeeShop.builder().id(1L).company(Company.builder().id(1L).name("Network").build()).name("Test Shop").city(almatyCity)
                 .address("123 St").status(openStatus).build();
         product = Product.builder().id(1L).name("Latte").category(coffeeCategory)
                 .basePrice(BigDecimal.valueOf(500)).available(true).coffeeShop(shop).build();
@@ -178,7 +178,7 @@ class OrderServiceTest {
     @Test
     void createOrder_productFromWrongShop_throwsIllegalArgument() {
         City otherCity = City.builder().id(2L).name("Astana").active(true).build();
-        CoffeeShop otherShop = CoffeeShop.builder().id(2L).name("Other Shop").city(otherCity)
+        CoffeeShop otherShop = CoffeeShop.builder().id(2L).company(Company.builder().id(1L).name("Network").build()).name("Other Shop").city(otherCity)
                 .address("456 St").status(openStatus).build();
         product.setCoffeeShop(otherShop);
 
@@ -351,18 +351,46 @@ class OrderServiceTest {
     }
 
     @Test
-    void getOrderById_adminCanSeeAnyOrder() {
-        RefUserRole adminRole = RefUserRole.builder().id(4L).code("ADMIN").nameRu("Администратор").nameEn("Admin").build();
+    void getOrderById_superAdminCanSeeAnyOrder() {
+        RefUserRole adminRole = RefUserRole.builder().id(5L).code("SUPER_ADMIN").nameRu("Администратор").nameEn("Admin").build();
         User admin = User.builder().id(2L).email("admin@example.com").role(adminRole).build();
         Order order = Order.builder().id(1L).user(user).shop(shop)
                 .status(newStatus).total(BigDecimal.valueOf(500)).build();
 
         when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
         when(userRepository.findByEmailWithRole("admin@example.com")).thenReturn(Optional.of(admin));
+        when(coffeeShopRepository.findAllWithCompany()).thenReturn(List.of(shop));
 
         OrderDto result = orderService.getOrderById("admin@example.com", 1L);
 
         assertThat(result).isNotNull();
         assertThat(result.getId()).isEqualTo(1L);
+    }
+
+    @Test
+    void getOrderById_staffOfAnotherNetwork_throwsAccessDenied() {
+        RefUserRole role = RefUserRole.builder().id(3L).code("MANAGER").nameRu("Менеджер").nameEn("Manager").build();
+        User stranger = User.builder().id(2L).email("m@example.com").role(role).allNetworkShops(true)
+                .company(Company.builder().id(2L).name("Other").build()).build();
+        Order order = Order.builder().id(1L).user(user).shop(shop)
+                .status(newStatus).total(BigDecimal.valueOf(500)).build();
+        when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
+        when(userRepository.findByEmailWithRole("m@example.com")).thenReturn(Optional.of(stranger));
+        when(coffeeShopRepository.findByCompanyWithDetails(2L)).thenReturn(List.of());
+
+        assertThatThrownBy(() -> orderService.getOrderById("m@example.com", 1L))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void createOrder_shopOfBlockedNetwork_isRejected() {
+        shop.getCompany().setBlockedAt(java.time.Instant.now());
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
+        CreateOrderRequest request = new CreateOrderRequest();
+        request.setShopId(1L);
+
+        assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
+                .isInstanceOf(IllegalStateException.class);
     }
 }

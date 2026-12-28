@@ -25,7 +25,8 @@ public class UserService {
     public UserDto getCurrentUser(String email) {
         User user = userRepository.findByEmailWithDetailsAndAssignedShops(email)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + email));
-        return UserDto.fromWithDetailsAndAssignedShops(user);
+        return UserDto.fromWithDetails(user)
+                .withStaffAccess(user, ShopAccess.accessibleShops(user, coffeeShopRepository));
     }
 
     @Transactional
@@ -34,7 +35,7 @@ public class UserService {
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + email));
         CoffeeShop shop = coffeeShopRepository.findByIdWithDetails(shopId)
                 .orElseThrow(() -> new NoSuchElementException("Coffee shop not found: " + shopId));
-        if (!"OPEN".equals(shop.getStatus().getCode())) {
+        if (!"OPEN".equals(shop.getStatus().getCode()) || !ShopAccess.isServed(shop)) {
             throw new IllegalArgumentException("Coffee shop is not open: " + shopId);
         }
         user.setCoffeeShop(shop);

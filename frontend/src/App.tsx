@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { RequireAuth } from './auth/RequireAuth'
 import { RequireRole } from './auth/RequireRole'
-import { KITCHEN_BOARD_PERMISSION, PRODUCTS_MANAGE_PERMISSION } from './auth/permissions'
+import { KITCHEN_BOARD_PERMISSION, NETWORK_MANAGE_PERMISSION, PRODUCTS_MANAGE_PERMISSION } from './auth/permissions'
 import { AppLayout } from './layout/AppLayout'
 import { KitchenLayout } from './layout/KitchenLayout'
 import {
@@ -12,6 +12,7 @@ import {
   HomeScreen,
   LocationsScreen,
   LoginScreen,
+  ManageScreen,
   OAuthCallbackScreen,
   OrderStatusScreen,
   ProductScreen,
@@ -51,6 +52,9 @@ function App() {
             <Route path="staff/products" element={<StaffProductsScreen />} />
             <Route path="staff/products/new" element={<StaffProductEditScreen />} />
             <Route path="staff/products/:productId" element={<StaffProductEditScreen />} />
+          </Route>
+          <Route element={<RequireRole permission={NETWORK_MANAGE_PERMISSION} />}>
+            <Route path="manage" element={<ManageScreen />} />
           </Route>
           <Route path="orders" element={<KitchenLayout />}>
             <Route index element={<Navigate to="new" replace />} />

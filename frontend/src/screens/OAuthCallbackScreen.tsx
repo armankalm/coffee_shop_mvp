@@ -13,6 +13,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   missing_code: 'Google не передал код авторизации. Попробуйте ещё раз.',
   provider_failed: 'Google отклонил запрос. Попробуйте ещё раз.',
   provider_email_missing: 'Google не передал подтверждённый email. Войдите по коду из письма.',
+  blocked: 'Аккаунт или сеть кофеен заблокированы. Обратитесь к администратору.',
   not_configured: 'Вход через Google не настроен на сервере.',
 }
 

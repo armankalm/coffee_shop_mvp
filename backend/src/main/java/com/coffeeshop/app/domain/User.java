@@ -37,6 +37,32 @@ public class User {
     @JoinColumn(name = "role_id", nullable = false)
     private RefUserRole role;
 
+    /** Works in every shop of the network; otherwise only in {@link #assignedShops}. */
+    @Column(name = "all_network_shops", nullable = false)
+    private boolean allNetworkShops;
+
+    /** The network a staff member works for. Null for customers and super admins. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    private Company company;
+
+    @Column(name = "blocked_at")
+    private Instant blockedAt;
+
+    /** BCrypt hash; null until a password is set (sign-in by code, Google or Telegram only). */
+    @Column(name = "password_hash", length = 60)
+    private String passwordHash;
+
+    @Column(name = "password_failed_attempts", nullable = false)
+    private int passwordFailedAttempts;
+
+    @Column(name = "password_locked_until")
+    private Instant passwordLockedUntil;
+
+    /** Part of every issued token; bumping it signs the user out everywhere. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     /**
      * The regular USER's currently selected coffee shop for placing orders.
      * Not used for staff authorization — see {@link #assignedShops}.
@@ -47,7 +73,7 @@ public class User {
 
     /**
      * Coffee shops a staff member (BARISTA/MANAGER/ADMIN) is assigned to.
-     * Staff may view and update orders only for shops in this set. Empty for regular users.
+     * Used when {@link #allNetworkShops} is off. Empty for regular users.
      */
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
@@ -59,6 +85,19 @@ public class User {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    public boolean isSuperAdmin() {
+        return "SUPER_ADMIN".equals(role.getCode());
+    }
+
+    /** Blocked personally or together with the company. */
+    public boolean isAccessBlocked() {
+        return blockedAt != null || (company != null && company.isBlocked());
+    }
+
+    public void revokeSessions() {
+        tokenVersion++;
+    }
 
     @PrePersist
     protected void onCreate() {

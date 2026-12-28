@@ -24,10 +24,9 @@ const mockPositionsApi = vi.hoisted(() => ({
 
 vi.mock('../api/positions', () => mockPositionsApi)
 
-// The kitchen board resolves a shop for its SSE stream via /me when none is
-// stored; keep it offline in tests (no assigned shops → stream is skipped).
+// The board picks its shop from the staff member's assigned shops (/me); keep it offline in tests.
 vi.mock('../api/user', () => ({
-  getCurrentUser: vi.fn().mockResolvedValue({ assignedShops: [], coffeeShopId: null }),
+  getCurrentUser: vi.fn().mockResolvedValue({ assignedShops: [{ id: 1, name: 'Shop 1' }], coffeeShopId: null }),
 }))
 
 import { KitchenBoardProvider, useKitchenBoard } from './KitchenBoardContext'

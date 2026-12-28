@@ -1,4 +1,5 @@
 import { apiGet, apiPost } from '../api/client'
+import { isAppleMobile, isStandalone } from '../install'
 
 const SERVICE_WORKER_URL = '/sw.js'
 
@@ -16,12 +17,7 @@ export function getPushSupport(): PushSupport {
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
     return 'supported'
   }
-  const isAppleMobile =
-    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  const isStandalone =
-    window.matchMedia?.('(display-mode: standalone)')?.matches === true ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  return isAppleMobile && !isStandalone ? 'needs-install' : 'unsupported'
+  return isAppleMobile() && !isStandalone() ? 'needs-install' : 'unsupported'
 }
 
 export function registerServiceWorker() {

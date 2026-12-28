@@ -14,6 +14,8 @@ export type StaffShopsState = {
 }
 
 function readStoredShopId(): number | null {
+  // Server-side render (tests): no storage.
+  if (typeof localStorage === 'undefined') return null
   const raw = localStorage.getItem(SELECTED_SHOP_KEY)
   if (!raw) return null
   const parsed = Number(raw)

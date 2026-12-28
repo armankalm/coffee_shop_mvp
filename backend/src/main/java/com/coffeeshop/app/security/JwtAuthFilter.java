@@ -1,5 +1,6 @@
 package com.coffeeshop.app.security;
 
+import com.coffeeshop.app.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,9 +24,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenProvider tokenProvider;
+    private final UserRepository userRepository;
 
-    public JwtAuthFilter(JwtTokenProvider tokenProvider) {
+    public JwtAuthFilter(JwtTokenProvider tokenProvider, UserRepository userRepository) {
         this.tokenProvider = tokenProvider;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -36,15 +39,25 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         if (StringUtils.hasText(token) && tokenProvider.validateToken(token) && !tokenProvider.isRefreshToken(token)) {
             String email = tokenProvider.getEmailFromToken(token);
-            String role = tokenProvider.getRoleFromToken(token);
-
-            var authority = new SimpleGrantedAuthority("ROLE_" + role);
-            var authentication = new UsernamePasswordAuthenticationToken(email, null, List.of(authority));
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            log.debug("Set authentication for user: {}", email);
+            int version = tokenProvider.getVersionFromToken(token);
+            // The role comes from the database, not from the token: blocks, dismissals and
+            // role changes must apply at once, not when the access token expires.
+            userRepository.findAccountStatus(email)
+                    .filter(account -> account.accepts(version))
+                    .ifPresent(account -> {
+                        SecurityContextHolder.getContext().setAuthentication(
+                                new UsernamePasswordAuthenticationToken(email, null, authorities(account.role())));
+                        log.debug("Set authentication for user: {}", email);
+                    });
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** A super admin can do everything a network admin can. */
+    private static List<SimpleGrantedAuthority> authorities(String role) {
+        var own = new SimpleGrantedAuthority("ROLE_" + role);
+        return "SUPER_ADMIN".equals(role) ? List.of(own, new SimpleGrantedAuthority("ROLE_ADMIN")) : List.of(own);
     }
 
     private String extractToken(HttpServletRequest request) {

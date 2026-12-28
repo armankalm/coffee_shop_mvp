@@ -49,7 +49,7 @@ class CoffeeShopServiceTest {
         CoffeeShop shop1 = buildShop(1L, "Downtown Cafe", almaty);
         CoffeeShop shop2 = buildShop(2L, "North Cafe", almaty);
         CoffeeShop shop3 = buildShop(3L, "Capital Cafe", astana);
-        when(coffeeShopRepository.findAllWithDetails()).thenReturn(List.of(shop1, shop2, shop3));
+        when(coffeeShopRepository.findAllVisibleWithDetails()).thenReturn(List.of(shop1, shop2, shop3));
 
         Map<String, List<CoffeeShopDto>> result = coffeeShopService.getAllGroupedByCity();
 

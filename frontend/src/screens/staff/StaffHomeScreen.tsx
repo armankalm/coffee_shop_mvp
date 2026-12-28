@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../auth/AuthContext'
 import { Skeleton, SkeletonStatus } from '../../components'
-import { hasPermission, PRODUCTS_MANAGE_PERMISSION, staffRoleTitle } from '../../auth/permissions'
+import { hasPermission, NETWORK_MANAGE_PERMISSION, PRODUCTS_MANAGE_PERMISSION, staffRoleTitle } from '../../auth/permissions'
 import { useStaffShops } from '../../staff/useStaffShops'
 import styles from './StaffHomeScreen.module.css'
 
@@ -12,6 +12,7 @@ export function StaffHomeScreen() {
   const navigate = useNavigate()
 
   const canManageProducts = hasPermission(session?.role, PRODUCTS_MANAGE_PERMISSION, session?.permissions)
+  const canManageNetwork = hasPermission(session?.role, NETWORK_MANAGE_PERMISSION, session?.permissions)
   const boardTo = selectedShopId != null ? `/board/${selectedShopId}` : null
 
   function handleLogout() {
@@ -107,6 +108,16 @@ export function StaffHomeScreen() {
             </span>
             <span className={styles.cardTitle}>Меню</span>
             <span className={styles.cardText}>Товары, цены и фото</span>
+          </Link>
+        ) : null}
+
+        {canManageNetwork ? (
+          <Link className={styles.card} to="/manage">
+            <span className={styles.cardIcon} aria-hidden="true">
+              🏪
+            </span>
+            <span className={styles.cardTitle}>Управление</span>
+            <span className={styles.cardText}>Кофейни, сотрудники и доступы</span>
           </Link>
         ) : null}
       </nav>

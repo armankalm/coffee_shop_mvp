@@ -2,6 +2,7 @@ package com.coffeeshop.app.service;
 
 import com.coffeeshop.app.domain.City;
 import com.coffeeshop.app.domain.CoffeeShop;
+import com.coffeeshop.app.domain.Company;
 import com.coffeeshop.app.domain.RefShopStatus;
 import com.coffeeshop.app.domain.RefUserRole;
 import com.coffeeshop.app.domain.User;
@@ -42,7 +43,7 @@ class UserServiceTest {
         RefShopStatus openStatus = RefShopStatus.builder().id(1L).code("OPEN").nameRu("Открыто").nameEn("Open").build();
 
         City city = City.builder().id(1L).name("Almaty").active(true).build();
-        shop = CoffeeShop.builder().id(10L).name("Test Shop").city(city).address("Test Address").status(openStatus).build();
+        shop = CoffeeShop.builder().id(10L).company(Company.builder().id(1L).name("Network").build()).name("Test Shop").city(city).address("Test Address").status(openStatus).build();
         user = User.builder().id(1L).email("user@example.com").role(userRole).build();
     }
 
@@ -112,7 +113,7 @@ class UserServiceTest {
     @Test
     void updateUserShop_shopNotOpen_throwsIllegalArgument() {
         RefShopStatus closedStatus = RefShopStatus.builder().id(2L).code("CLOSED").nameRu("Закрыто").nameEn("Closed").build();
-        CoffeeShop closedShop = CoffeeShop.builder().id(20L).name("Closed Shop").address("Addr").status(closedStatus).build();
+        CoffeeShop closedShop = CoffeeShop.builder().id(20L).company(Company.builder().id(1L).name("Network").build()).name("Closed Shop").address("Addr").status(closedStatus).build();
         when(userRepository.findByEmailWithDetails("user@example.com")).thenReturn(Optional.of(user));
         when(coffeeShopRepository.findByIdWithDetails(20L)).thenReturn(Optional.of(closedShop));
 

@@ -136,7 +136,9 @@ export function HomeScreen() {
 
   return (
     <section className={styles.screen} aria-labelledby="home-title">
-      <ShopLine shop={shop} />
+      <div className={styles.stickyTop}>
+        <ShopLine shop={shop} />
+      </div>
       <h1 className={styles.hello} id="home-title">
         {greeting()}
         {firstName ? (

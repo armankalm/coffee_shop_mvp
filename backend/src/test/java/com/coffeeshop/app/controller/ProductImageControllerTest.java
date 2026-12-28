@@ -32,6 +32,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
          com.coffeeshop.app.security.JwtProperties.class})
 class ProductImageControllerTest {
 
+    @MockBean
+    private com.coffeeshop.app.repository.UserRepository accountRepository;
+
+    @MockBean
+    private com.coffeeshop.app.service.NetworkAccessGuard networkAccess;
+
     @Autowired
     private MockMvc mockMvc;
 

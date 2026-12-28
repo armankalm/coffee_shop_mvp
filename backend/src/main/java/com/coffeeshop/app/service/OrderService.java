@@ -66,7 +66,7 @@ public class OrderService {
         CoffeeShop shop = coffeeShopRepository.findByIdWithDetails(request.getShopId())
                 .orElseThrow(() -> new NoSuchElementException("Coffee shop not found: " + request.getShopId()));
 
-        if (!"OPEN".equals(shop.getStatus().getCode())) {
+        if (!"OPEN".equals(shop.getStatus().getCode()) || !ShopAccess.isServed(shop)) {
             throw new IllegalStateException("Coffee shop is not accepting orders: " + shop.getName());
         }
 
@@ -167,11 +167,12 @@ public class OrderService {
         Order order = orderRepository.findByIdWithDetails(orderId)
                 .orElseThrow(() -> new NoSuchElementException("Order not found: " + orderId));
 
-        // Users can only see their own orders; admins/managers/baristas can see all
+        // Customers see their own orders, staff also those of the shops they work in.
         User user = userRepository.findByEmailWithRole(userEmail)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + userEmail));
 
-        if ("USER".equals(user.getRole().getCode()) && !order.getUser().getId().equals(user.getId())) {
+        if (!order.getUser().getId().equals(user.getId())
+                && !ShopAccess.accessibleShopIds(user, coffeeShopRepository).contains(order.getShop().getId())) {
             throw new AccessDeniedException("Access denied to order: " + orderId);
         }
 

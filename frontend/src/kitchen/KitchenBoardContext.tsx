@@ -17,35 +17,10 @@ import {
   toOrderPosition,
   type OrderItemBoardDto,
 } from '../api/positions'
-import { getCurrentUser } from '../api/user'
+import type { CoffeeShopDto } from '../api/shops'
+import { useStaffShops } from '../staff/useStaffShops'
 import type { OrderPosition, OrderPositionStatus } from '../types'
 import { displayOrderNumber } from './orderKey'
-
-const SELECTED_SHOP_KEY = 'drinkit.staff.shopId'
-
-function readSelectedShopId(): number | null {
-  const raw = localStorage.getItem(SELECTED_SHOP_KEY)
-  if (!raw) return null
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-/**
- * The shop whose kitchen board to stream: the staff-selected shop if set,
- * otherwise the first shop assigned to the current user. This keeps live
- * updates working even if the barista opened /orders/* without visiting /staff.
- */
-async function resolveKitchenShopId(): Promise<number | null> {
-  const stored = readSelectedShopId()
-  if (stored != null) return stored
-
-  try {
-    const me = await getCurrentUser()
-    return me.assignedShops?.[0]?.id ?? me.coffeeShopId ?? null
-  } catch {
-    return null
-  }
-}
 
 export type PositionCounts = Record<OrderPositionStatus, number>
 
@@ -74,6 +49,10 @@ type KitchenBoardContextValue = {
   undoDelayMs: number
   positionsByStatus: (status: OrderPositionStatus) => OrderPosition[]
   counts: PositionCounts
+  /** Shops the staff member is assigned to; the board shows exactly one of them. */
+  shops: CoffeeShopDto[]
+  shopId: number | null
+  selectShop: (shopId: number) => void
 }
 
 const STATUS_LABELS: Record<OrderPositionStatus, string> = {
@@ -118,13 +97,48 @@ function getErrorMessage(error: unknown) {
 
 type ScheduledChange = { timer: number | null; previous: OrderPosition[] }
 
-export function KitchenBoardProvider({
-  children,
-  undoDelayMs = UNDO_DELAY_MS,
-}: {
+type ProviderProps = {
   children: ReactNode
   /** 0 sends status changes immediately (no undo window). */
   undoDelayMs?: number
+}
+
+/**
+ * The board is per shop: the one picked on /staff (or in the kitchen header), else the first assigned.
+ * The inner provider is keyed by shop, so switching shops starts from a clean state and items of
+ * different shops never mix.
+ */
+export function KitchenBoardProvider({ children, undoDelayMs = UNDO_DELAY_MS }: ProviderProps) {
+  const { shops, selectedShopId, selectShop, loading, error } = useStaffShops()
+  return (
+    <ShopKitchenBoardProvider
+      key={loading ? 'loading' : `shop-${selectedShopId ?? 'none'}`}
+      shops={shops}
+      shopId={loading ? null : selectedShopId}
+      shopsLoading={loading}
+      shopsError={error}
+      selectShop={selectShop}
+      undoDelayMs={undoDelayMs}
+    >
+      {children}
+    </ShopKitchenBoardProvider>
+  )
+}
+
+function ShopKitchenBoardProvider({
+  children,
+  undoDelayMs = UNDO_DELAY_MS,
+  shops,
+  shopId,
+  shopsLoading,
+  shopsError,
+  selectShop,
+}: ProviderProps & {
+  shops: CoffeeShopDto[]
+  shopId: number | null
+  shopsLoading: boolean
+  shopsError: string | null
+  selectShop: (shopId: number) => void
 }) {
   const [positions, setPositions] = useState<OrderPosition[]>([])
   const [lastAction, setLastAction] = useState<KitchenLastAction | null>(null)
@@ -132,8 +146,9 @@ export function KitchenBoardProvider({
   const nextActionKey = useRef(1)
   const positionsRef = useRef<OrderPosition[]>([])
   const pendingPositionIdsRef = useRef<Set<string>>(new Set())
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // Without a shop (none assigned) there is nothing to load.
+  const [loading, setLoading] = useState(shopsLoading || shopId != null)
+  const [error, setError] = useState<string | null>(shopId == null ? shopsError : null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [pendingPositionIds, setPendingPositionIds] = useState<string[]>([])
 
@@ -155,10 +170,13 @@ export function KitchenBoardProvider({
     setPendingPositionIds([...nextPendingPositionIds])
   }, [])
 
+  // Initial load and live stream both use this one shop.
   useEffect(() => {
+    if (shopId == null) return
+
     let cancelled = false
 
-    getPositions()
+    getPositions(shopId)
       .then((nextPositions) => {
         if (!cancelled) updatePositions(nextPositions)
       })
@@ -169,42 +187,27 @@ export function KitchenBoardProvider({
         if (!cancelled) setLoading(false)
       })
 
-    return () => {
-      cancelled = true
-    }
-  }, [updatePositions])
+    // Live updates: new orders (e.g. placed at the POS) and status changes appear without a reload.
+    const source = openKitchenBoardStream(shopId)
+    source.addEventListener('items', (event) => {
+      // Skip while an optimistic advance is in flight, so the server snapshot
+      // doesn't briefly overwrite the pending card before it's confirmed.
+      if (cancelled || pendingPositionIdsRef.current.size > 0) return
 
-  // Live updates: subscribe to the shop's kitchen board over SSE so new orders
-  // (e.g. placed at the POS) and status changes appear without a reload.
-  useEffect(() => {
-    let source: EventSource | null = null
-    let closed = false
-
-    resolveKitchenShopId().then((shopId) => {
-      if (closed || shopId == null) return
-
-      source = openKitchenBoardStream(shopId)
-
-      source.addEventListener('items', (event) => {
-        // Skip while an optimistic advance is in flight, so the server snapshot
-        // doesn't briefly overwrite the pending card before it's confirmed.
-        if (pendingPositionIdsRef.current.size > 0) return
-
-        try {
-          const items = JSON.parse((event as MessageEvent).data) as OrderItemBoardDto[]
-          updatePositions(items.map(toOrderPosition))
-          setLoading(false)
-        } catch {
-          // Ignore malformed frames; the next snapshot will reconcile.
-        }
-      })
+      try {
+        const items = JSON.parse((event as MessageEvent).data) as OrderItemBoardDto[]
+        updatePositions(items.map(toOrderPosition))
+        setLoading(false)
+      } catch {
+        // Ignore malformed frames; the next snapshot will reconcile.
+      }
     })
 
     return () => {
-      closed = true
-      source?.close()
+      cancelled = true
+      source.close()
     }
-  }, [updatePositions])
+  }, [shopId, updatePositions])
 
   /** Sends the scheduled change of one action to the server, rolling back on failure. */
   const commit = useCallback(
@@ -320,8 +323,14 @@ export function KitchenBoardProvider({
       undoDelayMs,
       positionsByStatus,
       counts,
+      shops,
+      shopId,
+      selectShop,
     }),
     [
+      shops,
+      shopId,
+      selectShop,
       positions,
       loading,
       error,

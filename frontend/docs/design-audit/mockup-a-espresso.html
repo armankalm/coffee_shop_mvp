@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вариант A — Espresso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#17110D; --surface:#211915; --surface-2:#2B211B; --border:rgba(245,239,232,.08);
+    --accent:#D9A066; --accent-ink:#17110D; --accent-soft:rgba(217,160,102,.14);
+    --text:#F5EFE8; --muted:#A8988A; --success:#6FCF97; --warning:#F2B54A; --danger:#F07167;
+    --r-lg:24px; --r-md:16px; --r-sm:12px;
+    --page:#0C0907;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--page);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:32px 16px 64px}
+  .intro{max-width:1240px;margin:0 auto 28px}
+  .intro h1{font-size:28px;margin:0 0 8px;font-weight:700}
+  .intro p{color:var(--muted);margin:0;max-width:70ch;line-height:1.55}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);background:var(--surface);padding:6px 10px 6px 6px;border-radius:999px}
+  .sw i{width:20px;height:20px;border-radius:50%;display:block;border:1px solid var(--border)}
+  .board{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;max-width:1240px;margin:0 auto}
+  figure{margin:0;display:grid;gap:12px;justify-items:center}
+  figcaption{font-size:13px;color:var(--muted);max-width:375px;line-height:1.5;text-align:left}
+  figcaption b{color:var(--text);display:block;font-size:14px;margin-bottom:2px}
+  .phone{width:375px;height:780px;max-width:calc(100vw - 32px);background:var(--bg);border-radius:40px;position:relative;overflow:hidden;box-shadow:0 0 0 10px #1F1915,0 30px 60px rgba(0,0,0,.5)}
+  .status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:14px;font-weight:600}
+  .scroll{position:absolute;inset:44px 0 0 0;overflow:hidden;padding:0 16px}
+  svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  svg.i.sm{width:16px;height:16px}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  .row{display:flex;align-items:center;gap:8px}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .muted{color:var(--muted)}
+  .icon-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surface);transition:background .2s}
+  .icon-btn:hover{background:var(--surface-2)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* shop chip */
+  .shop-chip{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;background:var(--surface);border-radius:999px;min-height:44px;text-align:left}
+  .shop-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--success)}
+  .shop-chip strong{font-size:14px;font-weight:600;display:block}
+  .shop-chip small{font-size:12px;color:var(--muted)}
+  h2.h{font-size:28px;font-weight:700;margin:16px 0 12px;letter-spacing:-.01em}
+  .search{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:var(--r-sm);background:var(--surface);color:var(--muted);font-size:15px}
+
+  .active-order{margin-top:12px;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-md);background:var(--accent-soft);border:1px solid rgba(217,160,102,.3)}
+  .active-order .num{font-size:20px;font-weight:700;color:var(--accent)}
+  .active-order p{margin:0;font-size:14px}
+  .active-order small{color:var(--muted);font-size:12px}
+
+  .tabs{display:flex;gap:8px;margin:14px -16px 12px;padding:0 16px;overflow:hidden}
+  .tab{height:40px;padding:0 16px;border-radius:999px;background:var(--surface);color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap}
+  .tab.on{background:var(--text);color:var(--bg)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--surface);border-radius:var(--r-md);padding:8px 8px 12px;position:relative}
+  .ph{border-radius:var(--r-sm);aspect-ratio:1/1;display:grid;place-items:center;position:relative;overflow:hidden}
+  .ph svg{width:46%;height:46%;stroke:rgba(255,255,255,.75);stroke-width:1.4;fill:none}
+  .ph.c1{background:radial-gradient(circle at 30% 25%,#6B4A33,#3A281C)}
+  .ph.c2{background:radial-gradient(circle at 30% 25%,#8A6A4F,#4A3324)}
+  .ph.c3{background:radial-gradient(circle at 30% 25%,#5C6B45,#2F3824)}
+  .ph.c4{background:radial-gradient(circle at 30% 25%,#7A4A55,#3D2229)}
+  .fav{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(23,17,13,.6);backdrop-filter:blur(8px)}
+  .fav.on svg{fill:var(--danger);stroke:var(--danger)}
+  .card h3{font-size:15px;font-weight:600;margin:10px 4px 2px;line-height:1.3}
+  .card p{font-size:12px;color:var(--muted);margin:0 4px 10px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .card .between{padding:0 4px}
+  .price{font-weight:700;font-size:16px}
+  .add{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+  .add::after{content:"";position:absolute;inset:-4px}  /* 44px touch area */
+  .add{position:relative}
+
+  .cart-bar{position:absolute;left:12px;right:12px;bottom:84px;height:56px;border-radius:999px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 20px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .cart-bar .count{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;background:var(--accent-ink);color:var(--accent);font-size:13px;margin-right:8px}
+  .cart-bar .go{height:40px;padding:0 16px;border-radius:999px;background:rgba(23,17,13,.14);display:flex;align-items:center;gap:6px}
+  .nav{position:absolute;left:0;right:0;bottom:0;height:76px;background:var(--surface);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:14px}
+  .nav a{display:grid;place-items:center;align-content:center;gap:4px;color:var(--muted);font-size:12px;font-weight:600;text-decoration:none;position:relative}
+  .nav a.on{color:var(--accent)}
+  .nav .badge{position:absolute;top:8px;left:calc(50% + 6px);background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 5px}
+
+  .toast{position:absolute;left:16px;right:16px;bottom:150px;background:var(--text);color:var(--bg);border-radius:var(--r-sm);padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast button{margin-left:auto;font-weight:700;color:#8A5A2B;min-height:32px}
+
+  /* product */
+  .hero{height:300px;margin:0 -16px;position:relative}
+  .hero .ph{border-radius:0;aspect-ratio:auto;height:100%}
+  .hero .ph svg{width:120px;height:120px}
+  .hero-top{position:absolute;top:8px;left:16px;right:16px;display:flex;justify-content:space-between}
+  .hero-top .icon-btn{background:rgba(23,17,13,.55);backdrop-filter:blur(10px)}
+  .sheet{background:var(--bg);margin:-24px -16px 0;border-radius:24px 24px 0 0;position:relative;padding:20px 16px 0}
+  .sheet h2{font-size:24px;margin:0 0 6px;font-weight:700}
+  .sheet .desc{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 16px}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-radius:999px;padding:4px;margin-bottom:18px}
+  .seg button{height:40px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:var(--text);color:var(--bg)}
+  .seg small{display:block;font-size:11px;font-weight:500}
+  .group-t{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600;margin:0 0 8px}
+  .group-t small{font-size:12px;color:var(--muted);font-weight:500}
+  .opt{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 4px;border-bottom:1px solid var(--border);font-size:15px}
+  .opt:last-child{border-bottom:0}
+  .opt .r{width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;flex:none}
+  .opt.on .r{border-color:var(--accent)} .opt.on .r::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .opt .c{width:22px;height:22px;border-radius:6px;border:2px solid var(--muted);display:grid;place-items:center;flex:none}
+  .opt.on .c{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .opt .p{margin-left:auto;color:var(--muted);font-size:14px}
+  .hint{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--warning);margin:6px 4px 14px}
+  .buybar{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 26px;background:linear-gradient(180deg,rgba(23,17,13,0),var(--bg) 22%);display:flex;gap:10px}
+  .stepper{display:flex;align-items:center;background:var(--surface);border-radius:999px;height:56px;padding:0 6px}
+  .stepper button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+  .stepper span{min-width:24px;text-align:center;font-weight:700;font-size:16px}
+  .cta{flex:1;height:56px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:16px}
+
+  /* cart */
+  .topbar{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin:4px 0 12px}
+  .topbar h2{margin:0;text-align:center;font-size:18px;font-weight:700}
+  .topbar small{display:block;text-align:center;font-size:12px;color:var(--muted);font-weight:500}
+  .line{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .line .ph{border-radius:var(--r-sm)} .line .ph svg{width:30px;height:30px}
+  .line h4{margin:0;font-size:15px;font-weight:600}
+  .line p{margin:2px 0 8px;font-size:13px;color:var(--muted)}
+  .stepper.sm{height:40px;padding:0 2px}
+  .stepper.sm button{width:36px;height:36px}
+  .stepper.sm span{font-size:14px}
+  .block{background:var(--surface);border-radius:var(--r-md);margin-top:12px}
+  .block .item{display:flex;align-items:center;gap:12px;min-height:56px;padding:0 14px;border-bottom:1px solid var(--border);font-size:14px}
+  .block .item:last-child{border-bottom:0}
+  .block .item .lbl{color:var(--muted);font-size:12px;display:block}
+  .block .item .val{font-weight:600}
+  .block .item .chev{margin-left:auto;color:var(--muted)}
+  .pickup{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border)}
+  .pickup button{min-height:52px;border-radius:var(--r-sm);background:var(--surface-2);font-size:14px;font-weight:600;text-align:left;padding:8px 12px;border:1.5px solid transparent}
+  .pickup button.on{border-color:var(--accent);background:var(--accent-soft)}
+  .pickup small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .totals{padding:12px 4px 0;font-size:14px;display:grid;gap:6px}
+  .checkout{position:absolute;left:16px;right:16px;bottom:24px}
+  .checkout .cta{width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+
+  /* status */
+  .status-hero{text-align:center;padding:8px 0 18px}
+  .status-hero .lbl{font-size:13px;color:var(--muted);font-weight:500}
+  .status-hero .big{font-size:84px;font-weight:700;letter-spacing:-.04em;line-height:1;margin:6px 0 10px;color:var(--accent)}
+  .pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:rgba(242,181,74,.14);color:var(--warning);font-size:13px;font-weight:600}
+  .progress{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:18px 0 8px}
+  .progress i{height:6px;border-radius:3px;background:var(--surface-2);display:block}
+  .progress i.done{background:var(--accent)}
+  .progress i.now{background:linear-gradient(90deg,var(--accent) 55%,var(--surface-2) 55%)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);font-size:12px;color:var(--muted)}
+  .steps span:nth-child(2){text-align:center;color:var(--text);font-weight:600}
+  .steps span:last-child{text-align:right}
+  .notify{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r-md);background:var(--surface);margin-top:16px}
+  .notify p{margin:0;font-size:14px;font-weight:600} .notify small{font-size:12px;color:var(--muted)}
+  .switch{margin-left:auto;width:48px;height:28px;border-radius:14px;background:var(--accent);position:relative;flex:none}
+  .switch::after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--accent-ink)}
+  .info-note{display:flex;gap:10px;font-size:13px;color:var(--muted);line-height:1.45;margin-top:14px;padding:0 4px}
+
+  /* locations sheet */
+  .dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+  .bsheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px 0}
+  .grab{width:40px;height:5px;border-radius:3px;background:var(--surface-2);margin:0 auto 14px}
+  .near{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:var(--r-sm);background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:14px;margin:12px 0 6px}
+  .city{font-size:13px;color:var(--muted);font-weight:600;margin:16px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  .shop{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border)}
+  .shop .pin{width:40px;height:40px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--muted);flex:none}
+  .shop.sel .pin{background:var(--accent);color:var(--accent-ink)}
+  .shop h4{margin:0;font-size:15px;font-weight:600}
+  .shop p{margin:2px 0 4px;font-size:13px;color:var(--muted)}
+  .open{font-size:12px;font-weight:600;color:var(--success);display:inline-flex;align-items:center;gap:4px}
+  .closed{font-size:12px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+  .shop .dist{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+  .shop.off h4{color:var(--muted)}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></symbol>
+  <symbol id="receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8H8M16 12H8M13 16H8"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="nav" viewBox="0 0 24 24"><path d="m3 11 19-9-9 19-2-8-8-2z"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="card" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M2 10h20"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/></symbol>
+</svg>
+
+<header class="intro">
+  <h1>Вариант A — «Espresso»</h1>
+  <p>Эволюция текущего тёмного интерфейса. Меняются палитра (карамель вместо синего), иконки (SVG вместо эмодзи) и флоу: кофейня — чип в шапке, корзина — плавающая плашка, после «Добавить» пользователь остаётся в меню. Номера находок — из AUDIT.md.</p>
+  <div class="swatches">
+    <span class="sw"><i style="background:#17110D"></i>bg #17110D</span>
+    <span class="sw"><i style="background:#211915"></i>surface #211915</span>
+    <span class="sw"><i style="background:#D9A066"></i>accent #D9A066 · 8.2:1</span>
+    <span class="sw"><i style="background:#F5EFE8"></i>text #F5EFE8</span>
+    <span class="sw"><i style="background:#A8988A"></i>muted #A8988A · 6.2:1</span>
+    <span class="sw"><i style="background:#6FCF97"></i>success</span>
+    <span class="sw"><i style="background:#F2B54A"></i>warning</span>
+  </div>
+</header>
+
+<main class="board">
+
+  <!-- 1. CATALOG -->
+  <figure>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="scroll">
+        <div class="between">
+          <button class="shop-chip" aria-label="Сменить кофейню">
+            <span class="dot" aria-hidden="true"></span>
+            <span><strong>Абая 52</strong><small>Открыто до 22:00</small></span>
+            <svg class="i sm" aria-hidden="true"><use href="#down"/></svg>
+          </button>
+          <button class="icon-btn" aria-label="Поиск по меню"><svg class="i"><use href="#search"/></svg></button>
+        </div>
+
+        <a class="active-order" href="#status" style="color:inherit;text-decoration:none">
+          <span class="num">№27</span>
+          <span><p>Готовится · ещё ~4 мин</p><small>Латте, Круассан</small></span>
+          <svg class="i sm" style="margin-left:auto" aria-hidden="true"><use href="#right"/></svg>
+        </a>
+
+        <div class="tabs" role="tablist" aria-label="Категории">
+          <button class="tab" role="tab" aria-selected="false"><svg class="i sm" style="vertical-align:-3px" aria-hidden="true"><use href="#heart"/></svg> Избранное</button>
+          <button class="tab on" role="tab" aria-selected="true">Кофе</button>
+          <button class="tab" role="tab" aria-selected="false">Чай</button>
+          <button class="tab" role="tab" aria-selected="false">Выпечка</button>
+        </div>
+
+        <div class="grid">
+          <article class="card">
+            <div class="ph c1"><svg viewBox="0 0 24 24"><use href="#cup"/></svg>
+              <button class="fav on" aria-label="Убрать из избранного" aria-pressed="true"><svg class="i sm"><use href="#heart"/></svg></button></div>
+            <h3>Латте</h3><p>Эспрессо и бархатное молоко</p>
+            <div class="between"><span class="price">1 200 ₸</span><button class="add" aria-label="Добавить Латте"><svg class="i"><use href="#plus"/></svg></button></div>
+          </article>
+          <article class="card">
+            <div class="ph c2"><svg viewBox="0 0 24 24"><use href="#cup"/></svg>
+              <button class="fav" aria-label="В избранное" aria-pressed="false"><svg class="i sm"><use href="#heart"/></svg></button></div>
+            <h3>Капучино</h3><p>Плотная пена, двойной шот</p>
+            <div class="between"><span class="price">1 100 ₸</span><button class="add" aria-label="Добавить Капучино"><svg class="i"><use href="#plus"/></svg></button></div>
+          </article>
+          <article class="card">
+            <div class="ph c3"><svg viewBox="0 0 24 24"><use href="#cup"/></svg>
+              <button class="fav" aria-label="В избранное" aria-pressed="false"><svg class="i sm"><use href="#heart"/></svg></button></div>
+            <h3>Раф лавандовый</h3><p>Сливки, лаванда, ваниль</p>
+            <div class="between"><span class="price">1 450 ₸</span><button class="add" aria-label="Добавить Раф"><svg class="i"><use href="#plus"/></svg></button></div>
+          </article>
+          <article class="card">
+            <div class="ph c4"><svg viewBox="0 0 24 24"><use href="#cup"/></svg>
+              <button class="fav" aria-label="В избранное" aria-pressed="false"><svg class="i sm"><use href="#heart"/></svg></button></div>
+            <h3>Флэт уайт</h3><p>Меньше молока, больше кофе</p>
+            <div class="between"><span class="price">1 150 ₸</span><button class="add" aria-label="Добавить Флэт уайт"><svg class="i"><use href="#plus"/></svg></button></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="toast" role="status"><svg class="i sm" aria-hidden="true"><use href="#check"/></svg>Латте добавлен<button>Отменить</button></div>
+
+      <a class="cart-bar" href="#cart" style="text-decoration:none">
+        <span><span class="count">3</span>Корзина</span>
+        <span class="go">3 650 ₸ <svg class="i sm" aria-hidden="true"><use href="#right"/></svg></span>
+      </a>
+      <nav class="nav" aria-label="Основная навигация">
+        <a class="on" href="#" aria-current="page"><svg class="i"><use href="#cup"/></svg>Меню</a>
+        <a href="#"><svg class="i"><use href="#receipt"/></svg>Заказы<span class="badge">1</span></a>
+        <a href="#"><svg class="i"><use href="#user"/></svg>Профиль</a>
+      </nav>
+    </div>
+    <figcaption><b>Меню</b>Кофейня — чип в шапке со статусом работы (N1, L3). Баннер активного заказа (N5). Табы одинакового размера (C1). Быстрое «+» и тост с отменой вместо перехода в корзину (C3, P1). Плашка корзины со счётчиком и суммой (N2).</figcaption>
+  </figure>
+
+  <!-- 2. PRODUCT -->
+  <figure>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="scroll">
+        <div class="hero">
+          <div class="ph c3"><svg viewBox="0 0 24 24"><use href="#cup"/></svg></div>
+          <div class="hero-top">
+            <button class="icon-btn" aria-label="Назад в меню"><svg class="i"><use href="#left"/></svg></button>
+            <button class="icon-btn" aria-label="В избранное" aria-pressed="false"><svg class="i"><use href="#heart"/></svg></button>
+          </div>
+        </div>
+        <div class="sheet">
+          <h2>Раф лавандовый</h2>
+          <p class="desc">Эспрессо, взбитый со сливками, лавандовым сиропом и ванилью. Мягкий, сливочный, с цветочным послевкусием.</p>
+
+          <div class="seg" role="radiogroup" aria-label="Объём">
+            <button role="radio" aria-checked="false">S<small>250 мл</small></button>
+            <button class="on" role="radio" aria-checked="true">M<small>350 мл</small></button>
+            <button role="radio" aria-checked="false">L<small>450 мл · +300</small></button>
+          </div>
+
+          <div class="group-t">Молоко <small>выберите одно</small></div>
+          <div role="radiogroup" aria-label="Молоко">
+            <div class="opt"><span class="r"></span>Обычное<span class="p">0 ₸</span></div>
+            <div class="opt on"><span class="r"></span>Овсяное<span class="p">+250 ₸</span></div>
+          </div>
+          <div class="hint" role="status"><svg class="i sm" aria-hidden="true"><use href="#swap"/></svg>Овсяное заменило кокосовое</div>
+
+          <div class="group-t">Сиропы <small>можно несколько</small></div>
+          <div class="opt on"><span class="c"><svg class="i sm"><use href="#check"/></svg></span>Ваниль<span class="p">+150 ₸</span></div>
+        </div>
+      </div>
+      <div class="buybar">
+        <div class="stepper" aria-label="Количество">
+          <button aria-label="Уменьшить"><svg class="i"><use href="#minus"/></svg></button><span>1</span><button aria-label="Увеличить"><svg class="i"><use href="#plus"/></svg></button>
+        </div>
+        <button class="cta">Добавить · 2 150 ₸</button>
+      </div>
+    </div>
+    <figcaption><b>Товар</b>Фото фиксированной высоты, контент скроллится (P5). Описание видно (P2). Опции сгруппированы: радио для молока, чекбоксы для сиропов; замена несовместимого объясняется (P3). Количество + понятная CTA с суммой (P4). Назад — слева (N4). Объём — если появится в API (P6).</figcaption>
+  </figure>
+
+  <!-- 3. CART -->
+  <figure id="cart">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="scroll">
+        <div class="topbar">
+          <button class="icon-btn" aria-label="Назад в меню"><svg class="i"><use href="#left"/></svg></button>
+          <h2>Корзина<small>Абая 52</small></h2>
+          <button class="icon-btn" aria-label="Очистить корзину"><svg class="i"><use href="#trash"/></svg></button>
+        </div>
+
+        <div class="line">
+          <div class="ph c3"><svg viewBox="0 0 24 24"><use href="#cup"/></svg></div>
+          <div><h4>Раф лавандовый, M</h4><p>Овсяное молоко, ваниль</p>
+            <div class="between"><span class="price">2 150 ₸</span>
+              <div class="stepper sm"><button aria-label="Удалить"><svg class="i sm"><use href="#trash"/></svg></button><span>1</span><button aria-label="Увеличить"><svg class="i sm"><use href="#plus"/></svg></button></div></div>
+          </div>
+        </div>
+        <div class="line">
+          <div class="ph c1"><svg viewBox="0 0 24 24"><use href="#cup"/></svg></div>
+          <div><h4>Латте, M</h4><p>Без добавок</p>
+            <div class="between"><span class="price">2 400 ₸</span>
+              <div class="stepper sm"><button aria-label="Уменьшить"><svg class="i sm"><use href="#minus"/></svg></button><span>2</span><button aria-label="Увеличить"><svg class="i sm"><use href="#plus"/></svg></button></div></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="pickup" role="radiogroup" aria-label="Время получения">
+            <button class="on" role="radio" aria-checked="true">Как можно скорее<small>≈ 7 мин</small></button>
+            <button role="radio" aria-checked="false">Ко времени<small>выбрать</small></button>
+          </div>
+          <div class="item"><svg class="i" aria-hidden="true"><use href="#msg"/></svg><span><span class="lbl">Комментарий бариста</span><span class="val">Погорячее, пожалуйста</span></span><svg class="i sm chev"><use href="#right"/></svg></div>
+          <div class="item"><svg class="i" aria-hidden="true"><use href="#card"/></svg><span><span class="lbl">Оплата</span><span class="val">Kaspi · •• 4421</span></span><svg class="i sm chev"><use href="#right"/></svg></div>
+        </div>
+
+        <div class="totals">
+          <div class="between"><span class="muted">Товары, 3 шт.</span><span>4 550 ₸</span></div>
+          <div class="between"><span class="muted">Бонусы</span><span style="color:var(--success)">−200 ₸</span></div>
+        </div>
+      </div>
+      <div class="checkout"><button class="cta"><span>Оформить заказ</span><span>4 350 ₸</span></button></div>
+    </div>
+    <figcaption><b>Корзина</b>Видимый заголовок и кофейня (K8). Название → опции → цена (K3). На количестве 1 вместо «−» — корзина, удаление с undo-тостом (K2); очистка — с подтверждением (K1). Время самовывоза, комментарий, оплата, разбивка суммы (K5). Ошибка оформления — красным над кнопкой (K4).</figcaption>
+  </figure>
+
+  <!-- 4. STATUS -->
+  <figure id="status">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="scroll">
+        <div class="topbar">
+          <button class="icon-btn" aria-label="Назад"><svg class="i"><use href="#left"/></svg></button>
+          <h2>Заказ<small>Абая 52 · 4 350 ₸</small></h2>
+          <span></span>
+        </div>
+        <div class="status-hero">
+          <div class="lbl">Номер для выдачи</div>
+          <div class="big">27</div>
+          <span class="pill"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>Готовится · ~4 мин</span>
+          <div class="progress" aria-hidden="true"><i class="done"></i><i class="now"></i><i></i></div>
+          <div class="steps"><span>Принят</span><span>Готовится</span><span>Готов</span></div>
+        </div>
+
+        <div class="notify">
+          <svg class="i" aria-hidden="true"><use href="#bell"/></svg>
+          <span><p>Сообщить, когда будет готов</p><small>Push-уведомление</small></span>
+          <span class="switch" role="switch" aria-checked="true" aria-label="Уведомления"></span>
+        </div>
+
+        <div class="block" style="padding:4px 0">
+          <div class="item"><span><span class="val">Раф лавандовый, M</span><span class="lbl">Овсяное молоко, ваниль</span></span><span style="margin-left:auto">2 150 ₸</span></div>
+          <div class="item"><span><span class="val">Латте, M × 2</span><span class="lbl">Без добавок</span></span><span style="margin-left:auto">2 400 ₸</span></div>
+        </div>
+
+        <div class="info-note"><svg class="i sm" aria-hidden="true"><use href="#info"/></svg>Заказ уже готовится, поэтому отменить его нельзя. Если что-то не так — скажите бариста номер заказа.</div>
+      </div>
+    </div>
+    <figcaption><b>Статус заказа</b>Главное — огромный номер выдачи по <code>dailyNumber</code> (S1). Прогресс и ETA прямо здесь (S2). Вместо серой disabled-кнопки — объяснение, почему отмена недоступна (S3). Push-тоггл встроен в экран.</figcaption>
+  </figure>
+
+  <!-- 5. SHOP PICKER -->
+  <figure>
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>●●● 100%</span></div>
+      <div class="scroll" style="opacity:.5">
+        <div class="between"><span class="shop-chip"><span class="dot"></span><span><strong>Абая 52</strong></span></span></div>
+        <h2 class="h">Кофе</h2>
+      </div>
+      <div class="dim"></div>
+      <div class="bsheet" role="dialog" aria-label="Выбор кофейни">
+        <div class="grab"></div>
+        <div class="between"><h2 style="margin:0;font-size:20px">Где заберёте?</h2><button class="icon-btn" aria-label="Закрыть"><svg class="i"><use href="#x"/></svg></button></div>
+        <div class="search" style="margin-top:12px"><svg class="i" aria-hidden="true"><use href="#search"/></svg>Название или адрес</div>
+        <button class="near" style="width:100%"><svg class="i" aria-hidden="true"><use href="#nav"/></svg>Найти ближайшую по геолокации</button>
+
+        <div class="city">Алматы</div>
+        <div class="shop sel"><span class="pin"><svg class="i sm"><use href="#check"/></svg></span>
+          <div><h4>Абая 52</h4><p>пр. Абая, 52 · ТЦ «Promenade»</p><span class="open"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>Открыто до 22:00</span></div><span class="dist">450 м</span></div>
+        <div class="shop"><span class="pin"><svg class="i sm"><use href="#pin"/></svg></span>
+          <div><h4>Достык Плаза</h4><p>пр. Достык, 111, 2 этаж</p><span class="open"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>Открыто до 23:00</span></div><span class="dist">1,8 км</span></div>
+        <div class="shop off"><span class="pin"><svg class="i sm"><use href="#pin"/></svg></span>
+          <div><h4>Панфилова</h4><p>ул. Панфилова, 98</p><span class="closed"><svg class="i sm" aria-hidden="true"><use href="#clock"/></svg>Закрыто · откроется в 8:00</span></div><span class="dist">2,4 км</span></div>
+      </div>
+    </div>
+    <figcaption><b>Выбор кофейни</b>Bottom-sheet из чипа, а не отдельная вкладка (N1). Честная геолокация вместо «первой в списке» (L1). Статус работы цветом <i>и</i> текстом, расстояние; закрытые точки приглушены (L3). Нерабочая кнопка карты убрана (L2).</figcaption>
+  </figure>
+
+</main>
+</body>
+</html>

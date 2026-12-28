@@ -22,7 +22,7 @@ public class CoffeeShopService {
     }
 
     public Map<String, List<CoffeeShopDto>> getAllGroupedByCity() {
-        return coffeeShopRepository.findAllWithDetails().stream()
+        return coffeeShopRepository.findAllVisibleWithDetails().stream()
                 .map(CoffeeShopDto::from)
                 .collect(Collectors.groupingBy(dto -> dto.getCity().getName()));
     }

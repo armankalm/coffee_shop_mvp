@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 
+import type { CoffeeShopDto } from '../api/shops'
 import { Icon } from '../components'
 import { classNames } from '../components/classNames'
 import {
@@ -60,17 +61,59 @@ function UndoToast({
   )
 }
 
+/** Which shop's board this is; a picker when the staff member works in several shops. */
+function KitchenShopPicker({
+  shops,
+  shopId,
+  onSelect,
+}: {
+  shops: CoffeeShopDto[]
+  shopId: number | null
+  onSelect: (shopId: number) => void
+}) {
+  const [onlyShop] = shops
+  if (!onlyShop) return null
+  if (shops.length === 1) {
+    return <span className={styles.shopName}>{onlyShop.name}</span>
+  }
+  return (
+    <select
+      className={styles.shopSelect}
+      aria-label="Кофейня"
+      value={shopId ?? ''}
+      onChange={(event) => onSelect(Number(event.target.value))}
+    >
+      {shops.map((shop) => (
+        <option key={shop.id} value={shop.id}>
+          {shop.name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 function KitchenLayoutContent() {
-  const { counts, lastAction, undoLastAction, undoDelayMs } = useKitchenBoard()
+  const { counts, lastAction, undoLastAction, undoDelayMs, shops, shopId, selectShop } = useKitchenBoard()
 
   return (
-    <KitchenLayoutShell counts={counts}>
+    <KitchenLayoutShell
+      counts={counts}
+      shopPicker={<KitchenShopPicker shops={shops} shopId={shopId} onSelect={selectShop} />}
+    >
       <UndoToast action={lastAction} durationMs={undoDelayMs} onUndo={undoLastAction} />
     </KitchenLayoutShell>
   )
 }
 
-export function KitchenLayoutShell({ counts, children }: { counts: PositionCounts; children?: ReactNode }) {
+export function KitchenLayoutShell({
+  counts,
+  shopPicker,
+  children,
+}: {
+  counts: PositionCounts
+  shopPicker?: ReactNode
+  children?: ReactNode
+}) {
   const clock = useClock()
 
   return (
@@ -82,6 +125,7 @@ export function KitchenLayoutShell({ counts, children }: { counts: PositionCount
             Рабочее место
           </Link>
           <h1 className={styles.title}>Заказы</h1>
+          {shopPicker}
 
           <div className={styles.legend} aria-label="Легенда таймеров">
             <span>

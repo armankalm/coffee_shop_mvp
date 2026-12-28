@@ -50,6 +50,7 @@ class AdminServiceTest {
     @InjectMocks
     private AdminService adminService;
 
+    private final Company network = Company.builder().id(1L).name("Network").build();
     private RefUserRole userRole;
     private RefShopStatus openStatus;
     private RefOrderStatus newStatus;
@@ -78,9 +79,9 @@ class AdminServiceTest {
         user = User.builder().id(1L).email("user@test.com").role(userRole).build();
         City almatyCity = City.builder().id(1L).name("Almaty").active(true).build();
         shop = CoffeeShop.builder().id(1L).name("Test Shop").city(almatyCity)
-                .address("123 St").status(openStatus).build();
+                .address("123 St").company(network).status(openStatus).build();
         adminUser = User.builder().id(2L).email("admin@test.com").role(adminRole)
-                .assignedShops(new LinkedHashSet<>(Set.of(shop))).build();
+                .company(network).assignedShops(new LinkedHashSet<>(Set.of(shop))).build();
         product = Product.builder().id(1L).name("Latte").category(coffeeCategory)
                 .basePrice(BigDecimal.valueOf(500)).available(true).build();
         topping = Topping.builder().id(1L).name("Oat Milk").type(milkType)
@@ -103,7 +104,7 @@ class AdminServiceTest {
     @Test
     void getAllOrders_noAssignedShops_returnsEmpty() {
         User unassigned = User.builder().id(9L).email("admin@test.com").role(adminRole)
-                .assignedShops(new LinkedHashSet<>()).build();
+                .company(network).assignedShops(new LinkedHashSet<>()).build();
         when(userRepository.findByEmailWithAssignedShops("admin@test.com")).thenReturn(Optional.of(unassigned));
 
         List<OrderDto> result = adminService.getAllOrders("admin@test.com", null, null);
@@ -159,7 +160,7 @@ class AdminServiceTest {
     void getAllOrders_asBarista_scopedToAssignedShops() {
         RefUserRole baristaRole = RefUserRole.builder().id(3L).code("BARISTA").nameRu("Бариста").nameEn("Barista").build();
         User baristaUser = User.builder().id(3L).email("barista@test.com").role(baristaRole)
-                .assignedShops(new LinkedHashSet<>(Set.of(shop))).build();
+                .company(network).assignedShops(new LinkedHashSet<>(Set.of(shop))).build();
         when(userRepository.findByEmailWithAssignedShops("barista@test.com")).thenReturn(Optional.of(baristaUser));
         when(orderRepository.findByShopIdInWithDetails(Set.of(1L))).thenReturn(List.of(order));
 
@@ -183,7 +184,7 @@ class AdminServiceTest {
     void getOrderById_notAssignedToShop_throwsAccessDenied() {
         RefUserRole baristaRole = RefUserRole.builder().id(3L).code("BARISTA").nameRu("Бариста").nameEn("Barista").build();
         User baristaUser = User.builder().id(3L).email("barista@test.com").role(baristaRole)
-                .assignedShops(new LinkedHashSet<>()).build();
+                .company(network).assignedShops(new LinkedHashSet<>()).build();
         when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
         when(userRepository.findByEmailWithAssignedShops("barista@test.com")).thenReturn(Optional.of(baristaUser));
 
@@ -216,7 +217,7 @@ class AdminServiceTest {
     void updateOrderStatus_notAssignedToShop_throwsAccessDenied() {
         RefUserRole baristaRole = RefUserRole.builder().id(3L).code("BARISTA").nameRu("Бариста").nameEn("Barista").build();
         User baristaUser = User.builder().id(3L).email("barista@test.com").role(baristaRole)
-                .assignedShops(new LinkedHashSet<>()).build();
+                .company(network).assignedShops(new LinkedHashSet<>()).build();
         when(userRepository.findByEmailWithAssignedShops("barista@test.com")).thenReturn(Optional.of(baristaUser));
         when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
 
@@ -295,7 +296,7 @@ class AdminServiceTest {
     void assignShop_validStaff_addsShop() {
         RefUserRole baristaRole = RefUserRole.builder().id(3L).code("BARISTA").nameRu("Бариста").nameEn("Barista").build();
         User baristaUser = User.builder().id(3L).email("barista@test.com").role(baristaRole)
-                .assignedShops(new LinkedHashSet<>()).build();
+                .company(network).assignedShops(new LinkedHashSet<>()).build();
         when(userRepository.findByIdWithAssignedShops(3L)).thenReturn(Optional.of(baristaUser));
         when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -309,7 +310,7 @@ class AdminServiceTest {
     @Test
     void assignShop_toRegularUser_throwsIllegalArgument() {
         User regular = User.builder().id(1L).email("user@test.com").role(userRole)
-                .assignedShops(new LinkedHashSet<>()).build();
+                .company(network).assignedShops(new LinkedHashSet<>()).build();
         when(userRepository.findByIdWithAssignedShops(1L)).thenReturn(Optional.of(regular));
 
         assertThatThrownBy(() -> adminService.assignShop(1L, 1L))
@@ -320,7 +321,7 @@ class AdminServiceTest {
     void unassignShop_notAssigned_throwsNoSuchElement() {
         RefUserRole baristaRole = RefUserRole.builder().id(3L).code("BARISTA").nameRu("Бариста").nameEn("Barista").build();
         User baristaUser = User.builder().id(3L).email("barista@test.com").role(baristaRole)
-                .assignedShops(new LinkedHashSet<>()).build();
+                .company(network).assignedShops(new LinkedHashSet<>()).build();
         when(userRepository.findByIdWithAssignedShops(3L)).thenReturn(Optional.of(baristaUser));
 
         assertThatThrownBy(() -> adminService.unassignShop(3L, 1L))
@@ -344,7 +345,7 @@ class AdminServiceTest {
                     .address(s.getAddress()).status(s.getStatus()).build();
         });
 
-        CoffeeShopDto result = adminService.createShop(request);
+        CoffeeShopDto result = adminService.createShop(request, network);
 
         assertThat(result.getName()).isEqualTo("New Shop");
         assertThat(result.getCity().getName()).isEqualTo("Astana");

@@ -36,13 +36,13 @@ public class ReferenceController {
     }
 
     @PostMapping("/order-statuses")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefOrderStatusDto> createOrderStatus(@Valid @RequestBody RefOrderStatusRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createOrderStatus(request));
     }
 
     @PutMapping("/order-statuses/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefOrderStatusDto> updateOrderStatus(
             @PathVariable("id") Long id,
             @Valid @RequestBody RefOrderStatusRequest request) {
@@ -50,7 +50,7 @@ public class ReferenceController {
     }
 
     @DeleteMapping("/order-statuses/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteOrderStatus(@PathVariable("id") Long id) {
         referenceService.deleteOrderStatus(id);
         return ResponseEntity.noContent().build();
@@ -71,13 +71,13 @@ public class ReferenceController {
     }
 
     @PostMapping("/shop-statuses")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefShopStatusDto> createShopStatus(@Valid @RequestBody RefShopStatusRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createShopStatus(request));
     }
 
     @PutMapping("/shop-statuses/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefShopStatusDto> updateShopStatus(
             @PathVariable("id") Long id,
             @Valid @RequestBody RefShopStatusRequest request) {
@@ -85,7 +85,7 @@ public class ReferenceController {
     }
 
     @DeleteMapping("/shop-statuses/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteShopStatus(@PathVariable("id") Long id) {
         referenceService.deleteShopStatus(id);
         return ResponseEntity.noContent().build();
@@ -106,13 +106,13 @@ public class ReferenceController {
     }
 
     @PostMapping("/user-roles")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefUserRoleDto> createUserRole(@Valid @RequestBody RefUserRoleRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createUserRole(request));
     }
 
     @PutMapping("/user-roles/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefUserRoleDto> updateUserRole(
             @PathVariable("id") Long id,
             @Valid @RequestBody RefUserRoleRequest request) {
@@ -120,7 +120,7 @@ public class ReferenceController {
     }
 
     @DeleteMapping("/user-roles/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteUserRole(@PathVariable("id") Long id) {
         referenceService.deleteUserRole(id);
         return ResponseEntity.noContent().build();
@@ -141,13 +141,13 @@ public class ReferenceController {
     }
 
     @PostMapping("/topping-types")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefToppingTypeDto> createToppingType(@Valid @RequestBody RefToppingTypeRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createToppingType(request));
     }
 
     @PutMapping("/topping-types/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefToppingTypeDto> updateToppingType(
             @PathVariable("id") Long id,
             @Valid @RequestBody RefToppingTypeRequest request) {
@@ -155,7 +155,7 @@ public class ReferenceController {
     }
 
     @DeleteMapping("/topping-types/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteToppingType(@PathVariable("id") Long id) {
         referenceService.deleteToppingType(id);
         return ResponseEntity.noContent().build();
@@ -176,13 +176,13 @@ public class ReferenceController {
     }
 
     @PostMapping("/product-categories")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefProductCategoryDto> createProductCategory(@Valid @RequestBody RefProductCategoryRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(referenceService.createProductCategory(request));
     }
 
     @PutMapping("/product-categories/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<RefProductCategoryDto> updateProductCategory(
             @PathVariable("id") Long id,
             @Valid @RequestBody RefProductCategoryRequest request) {
@@ -190,7 +190,7 @@ public class ReferenceController {
     }
 
     @DeleteMapping("/product-categories/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> deleteProductCategory(@PathVariable("id") Long id) {
         referenceService.deleteProductCategory(id);
         return ResponseEntity.noContent().build();

@@ -42,8 +42,9 @@ export function toOrderPosition(dto: OrderItemBoardDto): OrderPosition {
   }
 }
 
-export async function getPositions(): Promise<OrderPosition[]> {
-  const items = await apiGet<OrderItemBoardDto[]>('/admin/order-items')
+/** Board items of one shop. Without shopId the backend returns every assigned shop mixed together. */
+export async function getPositions(shopId: number): Promise<OrderPosition[]> {
+  const items = await apiGet<OrderItemBoardDto[]>(`/admin/order-items?shopId=${shopId}`)
   return items.map(toOrderPosition)
 }
 

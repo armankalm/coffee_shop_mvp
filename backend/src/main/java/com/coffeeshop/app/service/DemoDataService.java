@@ -19,6 +19,7 @@ public class DemoDataService {
 
     private final CityRepository cityRepository;
     private final CoffeeShopRepository coffeeShopRepository;
+    private final CompanyRepository companyRepository;
     private final ProductRepository productRepository;
     private final ToppingRepository toppingRepository;
     private final UserRepository userRepository;
@@ -34,6 +35,7 @@ public class DemoDataService {
 
     public DemoDataService(CityRepository cityRepository,
                            CoffeeShopRepository coffeeShopRepository,
+                           CompanyRepository companyRepository,
                            ProductRepository productRepository,
                            ToppingRepository toppingRepository,
                            UserRepository userRepository,
@@ -48,6 +50,7 @@ public class DemoDataService {
                            RefUserRoleRepository refUserRoleRepository) {
         this.cityRepository = cityRepository;
         this.coffeeShopRepository = coffeeShopRepository;
+        this.companyRepository = companyRepository;
         this.productRepository = productRepository;
         this.toppingRepository = toppingRepository;
         this.userRepository = userRepository;
@@ -98,6 +101,7 @@ public class DemoDataService {
         orderRepository.deleteAll();
         userRepository.deleteAll();
         coffeeShopRepository.deleteAll();
+        companyRepository.deleteAll();
         productRepository.deleteAll();
         toppingRepository.deleteAllIncompatibilities();
         toppingRepository.deleteAll();
@@ -130,22 +134,23 @@ public class DemoDataService {
         RefShopStatus closed = refShopStatusRepository.findByCode("CLOSED")
                 .orElseThrow(() -> new NoSuchElementException("Shop status CLOSED not found"));
 
+        Company network = companyRepository.save(Company.builder().name("Brew & Co").build());
         List<CoffeeShop> shops = new ArrayList<>();
         // Алматы - 2 shops
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Алматы Центр").city(cities.get(0)).address("пр. Достык, 1").status(open).build()));
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Алматы Юг").city(cities.get(0)).address("ул. Аль-Фараби, 77").status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Алматы Центр").city(cities.get(0)).address("пр. Достык, 1").company(network).status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Алматы Юг").city(cities.get(0)).address("ул. Аль-Фараби, 77").company(network).status(open).build()));
         // Астана - 2 shops
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Астана Байтерек").city(cities.get(1)).address("пр. Нурсултан, 14").status(open).build()));
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Астана Хан Шатыр").city(cities.get(1)).address("пр. Туран, 37").status(closed).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Астана Байтерек").city(cities.get(1)).address("пр. Нурсултан, 14").company(network).status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Астана Хан Шатыр").city(cities.get(1)).address("пр. Туран, 37").company(network).status(closed).build()));
         // Шымкент - 2 shops
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Шымкент Центр").city(cities.get(2)).address("пр. Республики, 10").status(open).build()));
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Шымкент Север").city(cities.get(2)).address("ул. Байдибек би, 5").status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Шымкент Центр").city(cities.get(2)).address("пр. Республики, 10").company(network).status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Шымкент Север").city(cities.get(2)).address("ул. Байдибек би, 5").company(network).status(open).build()));
         // Актобе - 2 shops
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Актобе Центр").city(cities.get(3)).address("пр. Абилкайыр Хана, 15").status(open).build()));
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Актобе Сити").city(cities.get(3)).address("ул. Маресьева, 22").status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Актобе Центр").city(cities.get(3)).address("пр. Абилкайыр Хана, 15").company(network).status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Актобе Сити").city(cities.get(3)).address("ул. Маресьева, 22").company(network).status(open).build()));
         // Карагнда - 2 shops
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Карагнда Центр").city(cities.get(4)).address("пр. Бухар-Жырау, 50").status(open).build()));
-        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Карагнда Михайловка").city(cities.get(4)).address("ул. Ерубаева, 3").status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Карагнда Центр").city(cities.get(4)).address("пр. Бухар-Жырау, 50").company(network).status(open).build()));
+        shops.add(coffeeShopRepository.save(CoffeeShop.builder().name("Brew & Co Карагнда Михайловка").city(cities.get(4)).address("ул. Ерубаева, 3").company(network).status(open).build()));
         return shops;
     }
 
@@ -332,14 +337,15 @@ public class DemoDataService {
         // The demo barista only covers one of the two shops, to show scoped access.
         Set<CoffeeShop> baristaShops = new LinkedHashSet<>(List.of(shops.get(0)));
 
+        Company network = shops.get(0).getCompany();
         List<User> users = new ArrayList<>();
         users.add(userRepository.save(User.builder().email("user@demo.kz").role(userRole).build()));
         users.add(userRepository.save(User.builder().email("user2@demo.kz").role(userRole).build()));
-        users.add(userRepository.save(User.builder().email("barista@demo.kz").role(baristaRole)
+        users.add(userRepository.save(User.builder().email("barista@demo.kz").role(baristaRole).company(network)
                 .assignedShops(baristaShops).build()));
-        users.add(userRepository.save(User.builder().email("manager@demo.kz").role(managerRole)
+        users.add(userRepository.save(User.builder().email("manager@demo.kz").role(managerRole).company(network)
                 .assignedShops(new LinkedHashSet<>(orderShops)).build()));
-        users.add(userRepository.save(User.builder().email("admin@demo.kz").role(adminRole)
+        users.add(userRepository.save(User.builder().email("admin@demo.kz").role(adminRole).company(network)
                 .assignedShops(new LinkedHashSet<>(orderShops)).build()));
         return users;
     }
