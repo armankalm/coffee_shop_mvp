@@ -3,10 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
 import { getCurrentUser, updateProfile } from '../api/user'
-import { Button, SkeletonForm } from '../components'
+import { Button, Icon, SkeletonForm } from '../components'
 import { PasswordForm } from './PasswordForm'
 import loginStyles from './LoginScreen.module.css'
-import styles from './Screens.module.css'
+import styles from './Cream.module.css'
 
 export function EditProfileScreen() {
   const navigate = useNavigate()
@@ -57,20 +57,21 @@ export function EditProfileScreen() {
 
   return (
     <section className={styles.screen} aria-labelledby="edit-profile-title">
-      <header className={styles.profileHeader}>
-        <Link className={styles.roundIconButton} to="/profile" aria-label="Назад">
-          <span aria-hidden="true">‹</span>
+      <header className={styles.topBar}>
+        <Link className={styles.iconButton} to="/profile" aria-label="Назад">
+          <Icon name="left" />
         </Link>
-        <h1 className={styles.title} id="edit-profile-title">
+        <h1 className={styles.topBarTitle} id="edit-profile-title">
           Профиль
         </h1>
-        <span className={styles.roundIconButton} aria-hidden="true" />
+        <span aria-hidden="true" />
       </header>
 
       {isLoading ? (
         <SkeletonForm label="Загружаем данные…" fields={2} />
       ) : (
         <form className={loginStyles.form} onSubmit={handleSubmit}>
+          <h2 className={styles.pageTitle}>Личные данные</h2>
           <label className={loginStyles.field}>
             <span className={loginStyles.fieldLabel}>Имя</span>
             <input

@@ -98,6 +98,10 @@ export function TelegramLoginButton({ onLogin }: { onLogin: (auth: AuthResponse)
           rel="noopener noreferrer"
           target="_blank"
         >
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="12" fill="#229ED9" />
+            <path fill="white" d="M5 11.6 18 6.5q1-.3.8.9l-2 10q-.2.9-1.1.4l-4.6-3.4q-.6-.4 0-1l4.5-4q.4-.5-.3-.2l-6.1 3.9q-.5.3-1.2.1l-3-1q-.7-.3 0-.6" />
+          </svg>
           Войти через Telegram
         </a>
       ) : (
@@ -105,7 +109,7 @@ export function TelegramLoginButton({ onLogin }: { onLogin: (auth: AuthResponse)
           {error ? 'Telegram недоступен' : 'Готовим вход через Telegram…'}
         </span>
       )}
-      {error ? <p className={loginStyles.error}>{error}</p> : null}
+      {error && start ? <p className={loginStyles.error}>{error}</p> : null}
       {opened ? (
         <p className={loginStyles.telegramHint} role="status">
           В боте нажмите «Старт», затем «Войти», и вернитесь сюда. Telegram не открылся?{' '}

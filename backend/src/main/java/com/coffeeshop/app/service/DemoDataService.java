@@ -417,6 +417,7 @@ public class DemoDataService {
 
         OrderItem item = OrderItem.builder()
                 .product(product)
+                .status(status)
                 .toppings(new HashSet<>(toppings))
                 .quantity(quantity)
                 .price(itemPrice)

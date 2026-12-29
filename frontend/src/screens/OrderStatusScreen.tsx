@@ -9,6 +9,7 @@ import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { formatMoney, formatTime } from '../format'
 import { ReadyNotificationCard } from '../push/ReadyNotificationCard'
 import { useToast } from '../toast/ToastContext'
+import { ProductPhoto } from '../components/ProductPhoto'
 import styles from './Cream.module.css'
 
 /** Faster than before (audit S5) while the guest is actually waiting; pushes refresh instantly. */
@@ -151,7 +152,7 @@ export function OrderStatusScreen() {
 
       {order ? (
         <>
-          <div className={styles.statusCard}>
+          <div className={styles.statusCard} data-status={order.status}>
             <p className={styles.groupLabel}>{order.status === 'CANCELLED' ? 'Заказ' : 'Назовите на стойке'}</p>
             <div className={styles.bigNumber} aria-label={`Номер заказа ${order.dailyNumber ?? order.id}`}>
               {order.dailyNumber ?? order.id}
@@ -199,6 +200,7 @@ export function OrderStatusScreen() {
           <div className={styles.orderItems}>
             {order.items.map((item) => (
               <div className={styles.orderItem} key={item.id}>
+                <ProductPhoto className={styles.photo} name={item.productName} imagePath={null} width={48} />
                 <span>
                   {item.quantity > 1 ? `${item.quantity} × ` : ''}
                   {item.productName}

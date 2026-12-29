@@ -54,7 +54,7 @@ function FavoriteTile({ product }: { product: ProductDto }) {
     <div className={styles.tile}>
       <div className={styles.photo}>
         <Link to={`/product/${product.id}`} aria-label={product.name} className={styles.tileLink}>
-          <ProductPhoto imagePath={product.imagePath} width={132} className={styles.heroPhoto} />
+          <ProductPhoto name={product.name} imagePath={product.imagePath} width={132} className={styles.heroPhoto} />
         </Link>
         <button className={styles.add} type="button" aria-label={`Добавить ${product.name}`} onClick={() => add(product)}>
           <Icon name="plus" />
@@ -133,6 +133,10 @@ export function HomeScreen() {
   const images = new Map((data?.products ?? []).map((product) => [product.id, product.imagePath]))
   const favorites = favoriteProducts.filter((product) => product.available)
   const popular = (data?.products ?? []).filter((product) => product.available).slice(0, 4)
+  const categories = new Map<string, ProductDto>()
+  for (const product of data?.products ?? []) {
+    if (product.available && !categories.has(product.category)) categories.set(product.category, product)
+  }
   const firstName = data?.user?.name?.trim().split(/\s+/)[0]
 
   return (
@@ -140,15 +144,20 @@ export function HomeScreen() {
       <div className={styles.stickyTop}>
         <ShopLine shop={shop} />
       </div>
-      <h1 className={styles.hello} id="home-title">
-        {greeting()}
-        {firstName ? (
-          <>
-            ,<br />
-            {firstName}
-          </>
-        ) : null}
-      </h1>
+      <div className={styles.welcome}>
+        <h1 className={styles.hello} id="home-title">
+          {greeting()}
+          {firstName ? (
+            <>
+              ,<br />
+              {firstName}
+            </>
+          ) : null}
+        </h1>
+        <Link className={styles.openMenu} to="/catalog">
+          Открыть меню <Icon name="right" size={18} />
+        </Link>
+      </div>
 
       {!data ? (
         <SkeletonStatus label="Загружаем…">
@@ -183,7 +192,7 @@ export function HomeScreen() {
           <div className={styles.repeat}>
             <div className={styles.thumbs} aria-hidden="true">
               {lastOrder.items.slice(0, 3).map((item) => (
-                <ProductPhoto key={item.id} className={styles.photo} imagePath={images.get(item.productId)} width={44} />
+                <ProductPhoto name={item.productName} key={item.id} className={styles.photo} imagePath={images.get(item.productId)} width={44} />
               ))}
             </div>
             <div className={styles.repeatText}>
@@ -207,6 +216,17 @@ export function HomeScreen() {
       ) : null}
 
       <BonusCard refreshKey={activeOrder ? `${activeOrder.id}:${activeOrder.status}` : ''} />
+
+      {categories.size > 1 && (
+        <nav className={styles.shortcuts} aria-label="Категории меню">
+          {[...categories.values()].map(product => (
+            <Link key={product.category} to={'/catalog?category=' + encodeURIComponent(product.category)}>
+              <ProductPhoto name={product.name} imagePath={product.imagePath} width={96} className={styles.photo} />
+              {product.categoryNameRu}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {favorites.length > 0 ? (
         <section className={styles.section} aria-labelledby="favorites-title">
@@ -234,7 +254,7 @@ export function HomeScreen() {
               Всё меню
             </Link>
           </div>
-          <div>
+          <div className={styles.menuGrid}>
             {popular.map((product) => (
               <MenuRow key={product.id} product={product} />
             ))}

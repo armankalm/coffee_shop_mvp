@@ -1,10 +1,10 @@
 .bonus {
   display: grid;
   gap: 14px;
-  padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-  border-radius: var(--r-md);
-  background: var(--accent-soft);
+  padding: 18px;
+  border-radius: 24px;
+  background: linear-gradient(120deg, var(--accent-alt), var(--accent));
+  color: var(--on-accent);
 }
 
 .head {
@@ -17,9 +17,12 @@
 .title {
   margin: 0 0 2px;
   font-family: var(--font-serif);
-  font-size: 19px;
+  font-size: 18px;
+  text-wrap: balance;
   font-weight: 600;
 }
+
+.head p { color: var(--accent-soft); }
 
 .qrButton {
   display: grid;
@@ -28,9 +31,9 @@
   gap: 4px;
   min-width: 76px;
   padding: 10px 12px;
-  border-radius: var(--r-sm);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--accent-alt);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -38,10 +41,11 @@
 }
 
 .qrButton:hover {
-  background: var(--accent-alt);
+  background: var(--accent-soft);
 }
 
 .cups {
+  width: min(100%, 390px);
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 6px;
@@ -52,20 +56,20 @@
   max-width: 40px;
   display: grid;
   place-items: center;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border: 1px dashed var(--accent-soft);
   border-radius: 50%;
-  color: var(--ink-soft);
+  color: var(--accent-soft);
 }
 
 .cups span[data-filled='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--bg);
+  border-style: solid;
+  color: var(--accent);
 }
 
 .cups .gift {
-  border-style: dashed;
-  color: var(--accent);
+  background: var(--text);
+  color: var(--bg);
 }
 
 .qr {
@@ -86,4 +90,16 @@
 
 .center {
   text-align: center;
+}
+
+@media (min-width: 880px) {
+  [aria-labelledby="home-title"] .bonus {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 28px;
+  }
+
+  [aria-labelledby="home-title"] .head { flex: 1; }
+  [aria-labelledby="home-title"] .cups { order: -1; margin-right: 20px; }
 }

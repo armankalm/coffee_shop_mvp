@@ -61,21 +61,14 @@ export function LocationsScreen() {
 
   return (
     <section className={styles.screen} aria-labelledby="locations-title">
-      <div className={styles.topBar}>
+      <div className={styles.locationCover}>
         {selectedShop ? (
           <button className={styles.iconButton} type="button" aria-label="Назад" onClick={() => navigate(from ?? '/home')}>
             <Icon name="left" />
           </button>
-        ) : (
-          <span aria-hidden="true" />
-        )}
-        <span aria-hidden="true" />
-        <span aria-hidden="true" />
+        ) : null}
+        <h1 className={styles.pageTitle} id="locations-title">Где заберёте заказ?</h1>
       </div>
-
-      <h1 className={styles.pageTitle} id="locations-title">
-        Где заберёте заказ?
-      </h1>
 
       <label className={styles.search}>
         <Icon name="search" />
@@ -104,7 +97,7 @@ export function LocationsScreen() {
                 {city}
               </h2>
             </div>
-            <div>
+            <div className={styles.shopGrid}>
               {shops.map((shop) => {
                 const open = isShopOpen(shop)
                 const selected = selectedShop?.id === shop.id

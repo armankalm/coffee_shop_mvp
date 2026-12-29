@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 
 import { ApiError } from '../api/client'
 import type { ProductDto } from '../api/products'
@@ -33,7 +33,7 @@ export function MenuRow({ product }: { product: ProductDto }) {
   return (
     <article className={`${styles.item} ${product.available ? '' : styles.unavailable}`}>
       <Link className={styles.itemLink} to={`/product/${product.id}`} aria-label={`${product.name}, ${priceLabel}`}>
-        <ProductPhoto className={styles.photo} imagePath={product.imagePath} width={80} />
+        <ProductPhoto className={styles.photo} name={product.name} imagePath={product.imagePath} width={260} />
         <span className={styles.itemBody}>
           <span className={styles.itemTitle}>{product.name}</span>
           <span className={styles.itemDesc}>
@@ -68,14 +68,41 @@ export function MenuRow({ product }: { product: ProductDto }) {
   )
 }
 
+// Keep only the most recent menu visit. A fresh navigation has a different history key.
+let lastVisit: { key: string; y: number; query: string; onlyFavorites: boolean } | undefined
+
 export function CatalogScreen() {
+  const { key } = useLocation()
+  const [restore] = useState(() => lastVisit?.key === key ? lastVisit : undefined)
   const { shop } = useShop()
   const { favoriteProductIds } = useFavorites()
 
   const [state, setState] = useState<LoadState>({ status: 'loading' })
-  const [query, setQuery] = useState('')
-  const [onlyFavorites, setOnlyFavorites] = useState(false)
-  const [activeCode, setActiveCode] = useState<string | null>(null)
+  const [query, setQuery] = useState(restore?.query ?? '')
+  const [onlyFavorites, setOnlyFavorites] = useState(restore?.onlyFavorites ?? false)
+  const [params, setParams] = useSearchParams()
+  const activeCode = params.get('category')
+
+  useLayoutEffect(() => {
+    if (state.status === 'ready' && restore?.y) window.scrollTo(0, restore.y)
+  }, [restore, state.status])
+
+  useLayoutEffect(() => {
+    return () => {
+      lastVisit = { key, y: window.scrollY, query, onlyFavorites }
+    }
+  }, [key, query, onlyFavorites])
+
+  function setActiveCode(code: string | null) {
+    if (activeCode !== code) setParams(code ? { category: code } : {}, { replace: true })
+  }
+
+  useEffect(() => {
+    if (state.status === 'ready' && activeCode) {
+      document.querySelector<HTMLElement>('[aria-controls="menu-list"][aria-selected="true"]')
+        ?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+    }
+  }, [activeCode, state])
 
   useEffect(() => {
     if (!shop) return
@@ -137,6 +164,7 @@ export function CatalogScreen() {
   }
 
   function search(value: string) {
+    window.scrollTo(0, 0)
     setQuery(value)
     // Search the whole menu, not just the category that happened to be open.
     setActiveCode(null)
@@ -144,18 +172,17 @@ export function CatalogScreen() {
 
   return (
     <section className={styles.screen} aria-labelledby="catalog-title">
-      <h1 className={styles.visuallyHidden} id="catalog-title">
-        Меню
-      </h1>
-
       <div className={styles.menuTop}>
-        <ShopLine shop={shop} />
+        <div className={styles.catalogHead}>
+          <h1 id="catalog-title">Меню</h1>
+          <ShopLine shop={shop} />
+        </div>
         <div className={styles.searchRow}>
           <label className={styles.search}>
             <Icon name="search" />
             <input
               type="search"
-              placeholder="Найти напиток"
+              placeholder="Поиск по меню"
               aria-label="Поиск по меню"
               value={query}
               onChange={(event) => search(event.target.value)}
@@ -218,9 +245,11 @@ export function CatalogScreen() {
               <h2 className={styles.menuSectionTitle} id={`${sectionId(section.code)}-title`}>
                 {section.title}
               </h2>
-              {section.products.map((product) => (
-                <MenuRow key={product.id} product={product} />
-              ))}
+              <div className={styles.menuGrid}>
+                {section.products.map((product) => (
+                  <MenuRow key={product.id} product={product} />
+                ))}
+              </div>
             </section>
           ))}
         </div>

@@ -101,6 +101,35 @@ describe('ProductScreen', () => {
     )
   })
 
+  it('keeps additions across groups, updates the total and clears all choices', async () => {
+    mockProductsApi.getProductById.mockResolvedValue(productFixture({
+      availableToppings: [
+        { id: 1, name: 'Овсяное молоко', type: 'MILK', typeNameRu: 'Молоко', price: 120, incompatibleWithIds: [] },
+        { id: 2, name: 'Ванильный сироп', type: 'SYRUP', typeNameRu: 'Сиропы', price: 60, incompatibleWithIds: [] },
+      ],
+    }))
+    const { container } = await renderIntoDocument(
+      <MemoryRouter initialEntries={['/product/10']}>
+        <Routes>
+          <Route path="/product/:productId" element={<ProductScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const byText = (part: string) => Array.from(container.querySelectorAll('button'))
+      .find(button => button.textContent?.includes(part))!
+    const total = () => byText('В корзину').textContent?.replace(/\s/g, '')
+    await waitFor(() => expect(byText('Овсяное молоко')).toBeDefined())
+    await clickElement(byText('Овсяное молоко'))
+    await clickElement(byText('Сиропы'))
+    await clickElement(byText('Ванильный сироп'))
+    expect(total()).toContain('2780₸')
+    await clickElement(container.querySelector<HTMLButtonElement>('[aria-label="Убрать Овсяное молоко"]')!)
+    expect(total()).toContain('2660₸')
+    await clickElement(byText('Сбросить всё'))
+    expect(total()).toContain('2600₸')
+    expect(byText('Ванильный сироп').getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('saves changes to the cart line it was opened from', async () => {
     mockProductsApi.getProductById.mockResolvedValue(
       productFixture({

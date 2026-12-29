@@ -130,13 +130,13 @@ export function ProfileScreen() {
 
       {state.status === 'ready' ? (
         <>
-          <Link className={styles.card} to="/profile/edit">
+          <Link className={`${styles.card} ${styles.identity}`} to="/profile/edit">
             <span className={styles.avatar} aria-hidden="true">
               {initials(state.user)}
             </span>
             <span className={styles.cardBody}>
               <span className={styles.cardTitle}>{state.user.name ?? state.user.email}</span>
-              <span className={styles.cardMeta}>{state.user.phone ?? state.user.email}</span>
+              <span className={styles.cardMeta}>{state.user.phone ?? (state.user.name ? state.user.email : 'Изменить профиль')}</span>
             </span>
             <Icon name="edit" size={18} className={styles.chevron} />
           </Link>
@@ -205,6 +205,7 @@ export function ProfileScreen() {
                             <ProductPhoto
                               key={item.id}
                               className={styles.photo}
+                              name={item.productName}
                               imagePath={state.productImages.get(item.productId)}
                               width={44}
                             />

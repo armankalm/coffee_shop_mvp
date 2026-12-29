@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 
 import { useCart } from '../cart/CartContext'
 import { Icon } from '../components'
@@ -16,6 +16,30 @@ const ROUTES_WITH_CART_BAR = [/^\/$/, /^\/home$/, /^\/catalog$/]
 
 export function AppLayout() {
   const location = useLocation()
+  const navigation = useNavigationType()
+  const previousPath = useRef('')
+  const content = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (previousPath.current === location.pathname) return
+    previousPath.current = location.pathname
+    if (window.scrollY) window.scrollTo(0, 0)
+    const page = content.current
+    if (!page?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Leave the fixed checkout and navigation anchored to the viewport.
+    const fade = page.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' })
+    const parts = Array.from(page.querySelectorAll<HTMLElement>(':scope > section > *'))
+      .filter(node => !['sticky', 'fixed'].includes(getComputedStyle(node).position))
+      .map(node => node.animate(
+        [{ translate: navigation === 'POP' ? '-14px 0' : '0 16px' }, { translate: '0 0' }],
+        { duration: 340, easing: 'cubic-bezier(.2,.8,.25,1)' },
+      ))
+    return () => {
+      fade.cancel()
+      parts.forEach(part => part.cancel())
+    }
+  }, [location.pathname, navigation])
+
   const { shop } = useShop()
   const { lines } = useCart()
 
@@ -39,6 +63,7 @@ export function AppLayout() {
       <main className={classNames('safe-area', styles.app)}>
         <div className={styles.shell}>
           <div
+            ref={content}
             className={classNames(
               styles.content,
               showNav ? styles.contentWithNav : undefined,

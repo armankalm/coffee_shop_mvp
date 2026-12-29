@@ -1,3 +1,4 @@
+import { motion, useReducedMotion } from 'framer-motion'
 import { NavLink } from 'react-router-dom'
 
 import { Icon, type IconName } from '../components'
@@ -12,6 +13,7 @@ const NAV_ITEMS: Array<{ to: string; label: string; icon: IconName; end?: boolea
 ]
 
 export function BottomNav({ cartCount = 0 }: { cartCount?: number }) {
+  const reduced = useReducedMotion()
   return (
     <nav className={styles.nav} aria-label="Основная навигация">
       {NAV_ITEMS.map(({ to, label, icon }) => (
@@ -20,11 +22,23 @@ export function BottomNav({ cartCount = 0 }: { cartCount?: number }) {
           key={to}
           to={to}
         >
-          <Icon name={icon} size={22} className={styles.icon} />
-          <span className={styles.label}>{label}</span>
-          {to === '/cart' && cartCount > 0 ? (
-            <span className={styles.badge}>{cartCount > 99 ? '99+' : cartCount}</span>
-          ) : null}
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  aria-hidden="true"
+                  className={styles.indicator}
+                  layoutId="current-destination"
+                  transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+                />
+              )}
+              <Icon name={icon} size={22} className={styles.icon} />
+              <span className={styles.label}>{label}</span>
+              {to === '/cart' && cartCount > 0 ? (
+                <span className={styles.badge}>{cartCount > 99 ? '99+' : cartCount}</span>
+              ) : null}
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

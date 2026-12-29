@@ -1,20 +1,22 @@
 .nav {
   position: fixed;
   right: 0;
-  bottom: 0;
+  bottom: calc(8px + var(--safe-bottom));
   left: 0;
   /* Centred with auto margins rather than 100vw math, which breaks under page zoom. */
-  width: min(100%, 430px);
+  width: min(calc(100% - 20px), 510px);
+  border-radius: 28px;
+  box-shadow: 0 6px 32px rgb(42 31 24 / 14%);
   margin: 0 auto;
   padding-right: var(--safe-right);
   padding-left: var(--safe-left);
   z-index: 5;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  height: calc(var(--nav-height) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  height: calc(var(--nav-height) - 8px);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
 }
 
 .item {
@@ -63,3 +65,14 @@
   font-size: 11px;
   font-weight: 700;
 }
+
+.indicator {
+  position: absolute;
+  inset: 5px;
+  background: var(--accent-soft);
+  border-radius: 22px;
+  z-index: -1;
+}
+
+.item { isolation: isolate; }
+.active { color: var(--accent-alt); }

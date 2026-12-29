@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { COFFEE_CATEGORY, getMyBonusCard } from '../api/loyalty'
 import { createOrder } from '../api/orders'
-import { getProducts } from '../api/products'
+import { getProducts, type ProductDto } from '../api/products'
 import { countCoffees, freeCoffeeDiscount } from '../bonus/bonus'
 import { useCart, type CartLine } from '../cart/CartContext'
 import { Icon } from '../components'
@@ -13,6 +13,7 @@ import { formatMoney, pluralPositions } from '../format'
 import { useShop } from '../shop/ShopContext'
 import { useToast } from '../toast/ToastContext'
 import { isShopOpen } from '../shop/shopStatus'
+import { useQuickAdd } from '../menu/useQuickAdd'
 import { ShopLine } from './ShopLine'
 import styles from './Cream.module.css'
 
@@ -133,9 +134,7 @@ export function CartScreen() {
 
       {shopLines.length === 0 ? (
         <div className={styles.empty}>
-          <span className={styles.emptyIcon}>
-            <Icon name="bag" size={30} />
-          </span>
+          <img className={styles.emptyBag} src="/menu/takeaway.webp" alt="" />
           <p className={styles.emptyTitle}>Корзина пуста</p>
           <p className={styles.muted}>Загляните в меню — там тепло и пахнет кофе.</p>
           <Link className={`${styles.btn} ${styles.btnPrimary}`} to={shop ? '/catalog' : '/locations'}>
@@ -153,7 +152,7 @@ export function CartScreen() {
                 </Link>
                 <div className={styles.cartLineBody}>
                   <Link className={styles.cartLineTitle} to={editHref}>
-                    {line.productName}
+                    {line.productName} <Icon name="edit" size={15} />
                   </Link>
                   <p className={styles.cartLineToppings}>{line.toppingsLabel || 'Без добавок'}</p>
                   <div className={styles.cartLineFooter}>
@@ -166,7 +165,7 @@ export function CartScreen() {
                       >
                         <Icon name={line.quantity === 1 ? 'trash' : 'minus'} size={16} />
                       </button>
-                      <span>{line.quantity}</span>
+                      <span key={line.quantity}>{line.quantity}</span>
                       <button
                         type="button"
                         aria-label="Увеличить количество"
@@ -180,6 +179,10 @@ export function CartScreen() {
               </article>
             )
           })}
+          <Link to="/catalog" className={styles.moreItems}>
+            <Icon name="plus" size={18} /> Добавить ещё
+          </Link>
+          {shop && <Pairings key={shop.id} shopId={shop.id} lines={shopLines} />}
           {maxFree > 0 ? (
             <div className={styles.bonusRow}>
               <span>
@@ -244,6 +247,40 @@ export function CartScreen() {
           isSubmitting={isSubmitting}
         />
       ) : null}
+    </section>
+  )
+}
+
+function Pairings({ shopId, lines }: { shopId: number; lines: CartLine[] }) {
+  const [products, setProducts] = useState<ProductDto[]>([])
+  const { add } = useQuickAdd()
+
+  useEffect(() => {
+    let cancelled = false
+    getProducts(shopId).then(items => {
+      if (!cancelled) setProducts(items)
+    }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [shopId])
+
+  const inCart = new Set(lines.map(line => line.productId))
+  const hasDrink = products.some(p => inCart.has(p.id) && !['FOOD', 'DESSERT', 'DESSERTS'].includes(p.category))
+  const categories = hasDrink ? ['FOOD', 'DESSERT', 'DESSERTS'] : [COFFEE_CATEGORY]
+  const options = products.filter(p => p.available && !inCart.has(p.id) && categories.includes(p.category)).slice(0, 6)
+  if (!options.length) return null
+
+  return (
+    <section className={styles.pairings} aria-label="Дополнить заказ">
+      <h2 className={styles.sectionTitle}>{hasDrink ? 'К напитку' : 'Добавить кофе'}</h2>
+      <div className={styles.rail}>
+        {options.map(product => (
+          <button key={product.id} type="button" onClick={() => add(product)} aria-label={'Добавить ' + product.name}>
+            <ProductPhoto className={styles.photo} imagePath={product.imagePath} name={product.name} width={112} />
+            {product.name}
+            <span>{formatMoney(product.basePrice)} <Icon name="plus" size={16} /></span>
+          </button>
+        ))}
+      </div>
     </section>
   )
 }

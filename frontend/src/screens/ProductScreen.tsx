@@ -12,6 +12,7 @@ import { formatMoney } from '../format'
 import { groupToppings, toggleTopping } from '../menu/toppingGroups'
 import { useShop } from '../shop/ShopContext'
 import { useToast } from '../toast/ToastContext'
+import { ToppingPicker } from './ToppingPicker'
 import styles from './Cream.module.css'
 
 type LoadState =
@@ -189,6 +190,8 @@ export function ProductScreen() {
         </h1>
         <p className={styles.productMeta}>
           <span>{product.categoryNameRu}</span>
+          <span>·</span>
+          <span>{formatMoney(product.basePrice)}</span>
           {!product.available ? (
             <>
               <span aria-hidden="true">·</span>
@@ -198,48 +201,17 @@ export function ProductScreen() {
         </p>
         {product.description ? <p className={styles.productDesc}>{product.description}</p> : null}
 
-        {groups.map((group, groupIndex) => (
-          <div key={group.title}>
-            <p className={styles.groupLabel} id={`topping-group-${groupIndex}`}>
-              {group.title} · {group.exclusive ? 'одно' : 'любые'}
-            </p>
-            <div
-              className={styles.chips}
-              role={group.exclusive ? 'radiogroup' : 'group'}
-              aria-labelledby={`topping-group-${groupIndex}`}
-            >
-              {group.toppings.map((topping) => {
-                const selected = validSelectedIds.includes(topping.id)
-                const stateProps = group.exclusive
-                  ? { role: 'radio' as const, 'aria-checked': selected }
-                  : { 'aria-pressed': selected }
-                return (
-                  <button
-                    className={styles.chip}
-                    key={topping.id}
-                    onClick={() => handleToggle(topping.id)}
-                    type="button"
-                    {...stateProps}
-                  >
-                    {selected ? <Icon name="check" size={16} /> : null}
-                    {topping.name}
-                    <small>{topping.price > 0 ? `+${topping.price.toLocaleString('ru-RU')}` : '0'}</small>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ))}
+        <ToppingPicker
+          key={product.id}
+          groups={groups}
+          selected={validSelectedIds}
+          onToggle={handleToggle}
+          onClear={() => setSelection({ productId, ids: [], hint: null })}
+          hint={hint}
+        />
 
-        {hint ? (
-          <p className={styles.hint} role="status">
-            {hint}
-          </p>
-        ) : null}
-
-        {!editingLine && product.available ? (
-          <div className={styles.qtyRow}>
-            <span>Количество</span>
+        <div className={styles.buyBar}>
+          {!editingLine && product.available ? (
             <div className={`${styles.qty} ${styles.qtySoft}`} role="group" aria-label="Количество">
               <button
                 type="button"
@@ -249,28 +221,23 @@ export function ProductScreen() {
               >
                 <Icon name="minus" size={16} />
               </button>
-              <span aria-live="polite">{count}</span>
+              <span aria-live="polite" key={count}>{count}</span>
               <button type="button" aria-label="Больше" onClick={() => setQuantity({ productId, value: count + 1 })}>
                 <Icon name="plus" size={16} />
               </button>
             </div>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
 
-      <div className={styles.buyBar}>
-        <div className={styles.total}>
-          <small>Итого</small>
-          <b>{formatMoney(totalPrice)}</b>
+          <button
+            className={`${styles.btn} ${styles.btnPrimary}`}
+            onClick={handleAddToCart}
+            type="button"
+            disabled={!product.available}
+          >
+            {!product.available ? 'Нет в наличии' : editingLine ? 'Сохранить' : 'В корзину'}
+            <b key={totalPrice} aria-live="polite">{formatMoney(totalPrice)}</b>
+          </button>
         </div>
-        <button
-          className={`${styles.btn} ${styles.btnPrimary}`}
-          onClick={handleAddToCart}
-          type="button"
-          disabled={!product.available}
-        >
-          {!product.available ? 'Нет в наличии' : editingLine ? 'Сохранить' : 'Добавить в корзину'}
-        </button>
       </div>
     </section>
   )
