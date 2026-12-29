@@ -14,6 +14,9 @@ const mockOrdersApi = vi.hoisted(() => ({
 
 vi.mock('../api/orders', () => mockOrdersApi)
 
+const mockShopsApi = vi.hoisted(() => ({ getShopById: vi.fn() }))
+vi.mock('../api/shops', () => mockShopsApi)
+
 const mockBonus = vi.hoisted(() => ({ rewards: 0 }))
 vi.mock('../api/loyalty', () => ({
   COFFEE_CATEGORY: 'COFFEE',
@@ -29,6 +32,8 @@ describe('CartScreen', () => {
   beforeEach(() => {
     localStorage.clear()
     mockBonus.rewards = 0
+    mockShopsApi.getShopById.mockReset()
+    mockShopsApi.getShopById.mockRejectedValue(new Error('offline'))
     mockOrdersApi.createOrder.mockReset()
     mockOrdersApi.createOrder.mockResolvedValue({ id: 500 })
     localStorage.setItem(
@@ -142,6 +147,31 @@ describe('CartScreen', () => {
     await waitFor(() =>
       expect(mockOrdersApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({ freeCoffees: 1 })),
     )
+  })
+
+  it('does not let a guest order once the shop has closed', async () => {
+    const stored = JSON.parse(localStorage.getItem('drinkit.shop')!) as object
+    mockShopsApi.getShopById.mockResolvedValue({
+      ...stored,
+      status: 'OPEN',
+      opensAt: '08:00',
+      closesAt: '22:00',
+      openNow: false,
+    })
+    const { container } = await renderIntoDocument(
+      <MemoryRouter>
+        <ShopProvider>
+          <CartProvider>
+            <CartScreen />
+          </CartProvider>
+        </ShopProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(container.textContent).toContain('Закрыто до 08:00'))
+
+    await clickElement(findButton('Оформить заказ'))
+    expect((findButton('Кофейня закрыта') as HTMLButtonElement).disabled).toBe(true)
+    expect(mockOrdersApi.createOrder).not.toHaveBeenCalled()
   })
 
   it('clears only the selected shop cart lines from the trash button', async () => {

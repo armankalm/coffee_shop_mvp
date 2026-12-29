@@ -4,6 +4,7 @@ import com.coffeeshop.app.domain.CoffeeShop;
 import com.coffeeshop.app.domain.Company;
 import com.coffeeshop.app.domain.User;
 import com.coffeeshop.app.repository.CompanyRepository.CompanyStats;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -11,6 +12,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 
@@ -23,12 +25,16 @@ public final class ManageDtos {
 
     public record BlockRequest(@Size(max = 500) String reason) {}
 
-    /** {@code companyId} matters for super admins only; network admins always work in their own network. */
+    /** {@code companyId} matters for super admins only; network admins always work in their own network.
+     * Hours and coordinates are optional; leaving them out clears them. */
     public record ShopRequest(@NotBlank @Size(max = 255) String name,
                               @NotNull Long cityId,
                               @NotBlank @Size(max = 500) String address,
                               @NotBlank String statusCode,
-                              Long companyId) {}
+                              Long companyId,
+                              @JsonFormat(pattern = "HH:mm") LocalTime opensAt,
+                              @JsonFormat(pattern = "HH:mm") LocalTime closesAt,
+                              Double latitude, Double longitude) {}
 
     /** Role USER means "customer": the person leaves the network. */
     public record AccessRequest(@NotBlank String role, Long companyId, boolean allShops, Set<Long> shopIds) {}
@@ -51,11 +57,15 @@ public final class ManageDtos {
     }
 
     public record ShopView(Long id, String name, String address, Long cityId, String cityName,
-                           String status, Long companyId, String companyName) {
+                           String status, Long companyId, String companyName,
+                           @JsonFormat(pattern = "HH:mm") LocalTime opensAt,
+                           @JsonFormat(pattern = "HH:mm") LocalTime closesAt,
+                           Double latitude, Double longitude) {
         public static ShopView from(CoffeeShop s) {
             Company c = s.getCompany();
             return new ShopView(s.getId(), s.getName(), s.getAddress(), s.getCity().getId(), s.getCity().getName(),
-                    s.getStatus().getCode(), c != null ? c.getId() : null, c != null ? c.getName() : null);
+                    s.getStatus().getCode(), c != null ? c.getId() : null, c != null ? c.getName() : null,
+                    s.getOpensAt(), s.getClosesAt(), s.getLatitude(), s.getLongitude());
         }
     }
 

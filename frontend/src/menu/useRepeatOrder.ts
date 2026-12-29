@@ -5,6 +5,7 @@ import type { OrderDto } from '../api/orders'
 import { getProductById } from '../api/products'
 import { useCart } from '../cart/CartContext'
 import { useShop } from '../shop/ShopContext'
+import { orderableToppings } from './toppingGroups'
 import { useToast } from '../toast/ToastContext'
 
 /** «Повторить» a past order in one tap: re-adds what is still available and opens the cart. */
@@ -37,8 +38,11 @@ export function useRepeatOrder() {
       )
 
       let added = 0
+      let toppingsMissing = false
       for (const { item, product } of results) {
         if (!product || !product.available) continue
+        const orderable = new Set(orderableToppings(product).map((topping) => topping.id))
+        if (item.toppings.some((topping) => !orderable.has(topping.id))) toppingsMissing = true
         addItem(
           product,
           item.toppings.map((topping) => topping.id),
@@ -54,6 +58,8 @@ export function useRepeatOrder() {
       }
       if (added < order.items.length) {
         showToast({ message: 'Часть товаров сейчас недоступна — добавили остальное' })
+      } else if (toppingsMissing) {
+        showToast({ message: 'Часть добавок закончилась — проверьте заказ' })
       }
       navigate('/cart')
     } finally {

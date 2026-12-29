@@ -8,6 +8,7 @@ import { Icon, SkeletonRows } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { useFavorites } from '../favorites/FavoritesContext'
 import { formatMoney } from '../format'
+import { orderableToppings } from '../menu/toppingGroups'
 import { useQuickAdd } from '../menu/useQuickAdd'
 import { useShop } from '../shop/ShopContext'
 import { ShopLine } from './ShopLine'
@@ -27,7 +28,7 @@ function sectionId(code: string) {
 export function MenuRow({ product }: { product: ProductDto }) {
   const { add, decrease, quantityOf } = useQuickAdd()
   const quantity = quantityOf(product.id)
-  const hasOptions = product.availableToppings.length > 0
+  const hasOptions = orderableToppings(product).length > 0
   const priceLabel = hasOptions ? `от ${formatMoney(product.basePrice)}` : formatMoney(product.basePrice)
 
   return (

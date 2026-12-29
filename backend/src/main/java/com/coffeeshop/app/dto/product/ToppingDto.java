@@ -13,6 +13,7 @@ public class ToppingDto {
     private String typeNameRu;
     private BigDecimal price;
     private Set<Long> incompatibleWithIds;
+    private boolean available = true;
 
     public ToppingDto() {}
 
@@ -26,6 +27,13 @@ public class ToppingDto {
         dto.incompatibleWithIds = topping.getIncompatibleWith().stream()
                 .map(Topping::getId)
                 .collect(Collectors.toSet());
+        return dto;
+    }
+
+    /** The topping as offered by one shop: unavailable while it is on that shop's stop list. */
+    public static ToppingDto from(Topping topping, Set<Long> stoppedIds) {
+        ToppingDto dto = from(topping);
+        dto.available = !stoppedIds.contains(topping.getId());
         return dto;
     }
 
@@ -50,4 +58,6 @@ public class ToppingDto {
     public String getTypeNameRu() { return typeNameRu; }
     public BigDecimal getPrice() { return price; }
     public Set<Long> getIncompatibleWithIds() { return incompatibleWithIds; }
+    /** Always true where toppings are listed without a shop. */
+    public boolean isAvailable() { return available; }
 }

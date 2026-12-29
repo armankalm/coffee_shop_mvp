@@ -164,6 +164,26 @@ describe('ProductScreen', () => {
     expect(mockCart.addItem).not.toHaveBeenCalled()
   })
 
+  it('shows a stopped topping but does not let it be chosen', async () => {
+    mockProductsApi.getProductById.mockResolvedValue(
+      productFixture({
+        availableToppings: [
+          { id: 1, name: 'Oat milk', type: 'MILK', typeNameRu: 'Молоко', price: 300, incompatibleWithIds: [], available: false },
+        ],
+      }),
+    )
+    const { container } = await renderIntoDocument(
+      <MemoryRouter initialEntries={['/product/10']}>
+        <Routes>
+          <Route path="/product/:productId" element={<ProductScreen />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(container.textContent).toContain('Закончилось'))
+    const chip = [...container.querySelectorAll('button')].find((item) => item.textContent?.includes('Oat milk'))!
+    expect(chip.disabled).toBe(true)
+  })
+
   it('does not add unavailable products to the cart', async () => {
     mockProductsApi.getProductById.mockResolvedValue(productFixture({ available: false }))
 

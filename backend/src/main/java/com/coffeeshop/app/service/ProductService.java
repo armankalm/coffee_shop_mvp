@@ -5,6 +5,7 @@ import com.coffeeshop.app.domain.RefProductCategory;
 import com.coffeeshop.app.dto.product.ProductDto;
 import com.coffeeshop.app.repository.ProductRepository;
 import com.coffeeshop.app.repository.RefProductCategoryRepository;
+import com.coffeeshop.app.repository.ToppingRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -21,13 +23,16 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final RefProductCategoryRepository refProductCategoryRepository;
+    private final ToppingRepository toppingRepository;
     private final FileStorageService fileStorageService;
 
     public ProductService(ProductRepository productRepository,
                           RefProductCategoryRepository refProductCategoryRepository,
+                          ToppingRepository toppingRepository,
                           FileStorageService fileStorageService) {
         this.productRepository = productRepository;
         this.refProductCategoryRepository = refProductCategoryRepository;
+        this.toppingRepository = toppingRepository;
         this.fileStorageService = fileStorageService;
     }
 
@@ -40,13 +45,14 @@ public class ProductService {
         } else {
             products = productRepository.findAllAvailableWithToppingsByShop(shopId);
         }
-        return products.stream().map(ProductDto::from).collect(Collectors.toList());
+        Set<Long> stopped = toppingRepository.findStoppedIds(shopId);
+        return products.stream().map(product -> ProductDto.from(product, stopped)).collect(Collectors.toList());
     }
 
     public ProductDto getById(Long id) {
         Product product = productRepository.findByIdWithToppings(id)
                 .orElseThrow(() -> new NoSuchElementException("Product not found: " + id));
-        return ProductDto.from(product);
+        return toDto(product);
     }
 
     @Transactional
@@ -60,7 +66,11 @@ public class ProductService {
         if (oldImagePath != null) {
             fileStorageService.deleteIfExists(oldImagePath);
         }
-        return ProductDto.from(product);
+        return toDto(product);
+    }
+
+    private ProductDto toDto(Product product) {
+        return ProductDto.from(product, toppingRepository.findStoppedIds(product.getCoffeeShop().getId()));
     }
 
     /** Images are uploaded by the browser straight to Cloudinary; only its delivery URLs are accepted. */
@@ -84,6 +94,6 @@ public class ProductService {
         if (oldImagePath != null && !oldImagePath.startsWith(CLOUDINARY_URL_PREFIX)) {
             fileStorageService.deleteIfExists(oldImagePath);
         }
-        return ProductDto.from(product);
+        return toDto(product);
     }
 }

@@ -129,6 +129,12 @@ public class ManageService {
     }
 
     private void apply(User actor, CoffeeShop shop, ShopRequest request) {
+        validateHours(request);
+        validateLocation(request);
+        shop.setOpensAt(request.opensAt());
+        shop.setClosesAt(request.closesAt());
+        shop.setLatitude(request.latitude());
+        shop.setLongitude(request.longitude());
         shop.setName(request.name().trim());
         shop.setAddress(request.address().trim());
         shop.setCity(cityRepository.findById(request.cityId())
@@ -139,6 +145,26 @@ public class ManageService {
             shop.setCompany(request.companyId() != null ? company(request.companyId()) : null);
         } else {
             shop.setCompany(ownCompany(actor));
+        }
+    }
+
+    private static void validateHours(ShopRequest request) {
+        if ((request.opensAt() == null) != (request.closesAt() == null)) {
+            throw ApiException.badRequest("Укажите и время открытия, и время закрытия");
+        }
+        if (request.opensAt() != null && request.opensAt().equals(request.closesAt())) {
+            throw ApiException.badRequest("Время открытия и закрытия совпадает. Для круглосуточной работы оставьте поля пустыми.");
+        }
+    }
+
+    private static void validateLocation(ShopRequest request) {
+        Double lat = request.latitude();
+        Double lon = request.longitude();
+        if (lat == null && lon == null) {
+            return;
+        }
+        if (lat == null || lon == null || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180)) {
+            throw ApiException.badRequest("Неверные координаты кофейни");
         }
     }
 

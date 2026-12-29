@@ -61,16 +61,16 @@ describe('StaffHomeScreen', () => {
     expect(markup).toContain('Вам не назначена')
   })
 
-  it('shows the menu editor only to roles that manage products', () => {
+  it('offers the menu editor to managers and the stop list to baristas', () => {
     mockState.shops = [shop]
     mockState.selectedShopId = 5
     const session = { accessToken: 'a', refreshToken: 'r', email: 'staff@example.com' }
 
     localStorage.setItem('drinkit.auth', JSON.stringify({ ...session, role: 'MANAGER' }))
-    expect(render()).toContain('href="/staff/products"')
+    expect(render()).not.toContain('>Стоп-лист<')
 
     localStorage.setItem('drinkit.auth', JSON.stringify({ ...session, role: 'BARISTA' }))
-    expect(render()).not.toContain('href="/staff/products"')
+    expect(render()).toContain('>Стоп-лист<')
 
     localStorage.removeItem('drinkit.auth')
   })

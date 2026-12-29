@@ -7,6 +7,8 @@ export type ToppingDto = {
   typeNameRu: string
   price: number
   incompatibleWithIds: number[]
+  /** False while the topping is on the shop's stop list; missing means available. */
+  available?: boolean
 }
 
 export type ProductDto = {

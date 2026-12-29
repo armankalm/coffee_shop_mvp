@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import type { ProductDto } from '../api/products'
+import { orderableToppings } from '../menu/toppingGroups'
 
 const STORAGE_KEY = 'drinkit.cart'
 
@@ -86,7 +87,7 @@ function lineKey(shopId: number, productId: number, toppingIds: number[]) {
 
 function buildLine(product: ProductDto, toppingIds: number[], quantity: number, shopId: number): CartLine {
   const requestedToppingIds = new Set(toppingIds)
-  const toppings = product.availableToppings.filter((topping) => requestedToppingIds.has(topping.id))
+  const toppings = orderableToppings(product).filter((topping) => requestedToppingIds.has(topping.id))
   const validToppingIds = toppings.map((topping) => topping.id)
 
   return {

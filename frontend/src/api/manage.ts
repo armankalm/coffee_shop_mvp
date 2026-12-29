@@ -19,6 +19,10 @@ export type ManagedShop = {
   status: string
   companyId: number | null
   companyName: string | null
+  opensAt?: string | null
+  closesAt?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export type ShopInput = {
@@ -27,6 +31,11 @@ export type ShopInput = {
   address: string
   statusCode: string
   companyId: number | null
+  /** HH:mm; both null means around the clock. */
+  opensAt: string | null
+  closesAt: string | null
+  latitude: number | null
+  longitude: number | null
 }
 
 export type ManagedUser = {

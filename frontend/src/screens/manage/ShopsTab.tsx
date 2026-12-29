@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import { createShop, updateShop, type Company, type ManagedShop, type ShopInput } from '../../api/manage'
 import { getCities, type CityDto } from '../../api/shops'
+import { getPosition, parsePoint } from '../../shop/geo'
 import common from '../staff/StaffProducts.module.css'
 import styles from './Manage.module.css'
 import { useAction } from './useAction'
@@ -97,18 +98,39 @@ function ShopForm({ shop, cities, companies, isSuper, onSaved }: FormProps) {
   const [cityId, setCityId] = useState(shop ? String(shop.cityId) : '')
   const [statusCode, setStatusCode] = useState(shop?.status ?? 'OPEN')
   const [companyId, setCompanyId] = useState(shop ? String(shop.companyId ?? '') : String(companies[0]?.id ?? ''))
+  const [opensAt, setOpensAt] = useState(shop?.opensAt ?? '')
+  const [closesAt, setClosesAt] = useState(shop?.closesAt ?? '')
+  const [location, setLocation] = useState(
+    shop?.latitude != null && shop.longitude != null ? `${shop.latitude}, ${shop.longitude}` : '',
+  )
   const { busy, error, run } = useAction()
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault()
+  async function fillMyLocation() {
+    const { latitude, longitude } = await getPosition()
+    setLocation(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`)
+  }
+
+  async function save() {
+    const point = location.trim() ? parsePoint(location) : null
+    if (location.trim() && !point) throw new Error('Координаты нужны в виде «43.238949, 76.889709»')
     const input: ShopInput = {
       name,
       address,
       cityId: Number(cityId),
       statusCode,
       companyId: companyId ? Number(companyId) : null,
+      opensAt: opensAt || null,
+      closesAt: closesAt || null,
+      latitude: point?.latitude ?? null,
+      longitude: point?.longitude ?? null,
     }
-    void run(() => (shop ? updateShop(shop.id, input) : createShop(input)).then(onSaved))
+    await (shop ? updateShop(shop.id, input) : createShop(input))
+    await onSaved()
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void run(save)
   }
 
   const knownCity = !shop || cities.some((city) => city.id === shop.cityId)
@@ -146,6 +168,35 @@ function ShopForm({ shop, cities, companies, isSuper, onSaved }: FormProps) {
             ))}
           </select>
         </label>
+        <label className={common.field}>
+          <span className={common.fieldLabel}>Открывается</span>
+          <input
+            className={common.input}
+            onChange={(event) => setOpensAt(event.target.value)}
+            required={closesAt !== ''}
+            type="time"
+            value={opensAt}
+          />
+        </label>
+        <label className={common.field}>
+          <span className={common.fieldLabel}>Закрывается</span>
+          <input
+            className={common.input}
+            onChange={(event) => setClosesAt(event.target.value)}
+            required={opensAt !== ''}
+            type="time"
+            value={closesAt}
+          />
+        </label>
+        <label className={common.field}>
+          <span className={common.fieldLabel}>Координаты (широта, долгота)</span>
+          <input
+            className={common.input}
+            onChange={(event) => setLocation(event.target.value)}
+            placeholder="43.238949, 76.889709"
+            value={location}
+          />
+        </label>
         {isSuper ? (
           <label className={common.field}>
             <span className={common.fieldLabel}>Сеть</span>
@@ -160,10 +211,17 @@ function ShopForm({ shop, cities, companies, isSuper, onSaved }: FormProps) {
           </label>
         ) : null}
       </div>
+      <p className={common.hint}>
+        Часы действуют каждый день, время Алматы. Пустые поля — круглосуточно. Координаты нужны для поиска ближайшей
+        кофейни: скопируйте их из карты или нажмите кнопку, находясь в кофейне.
+      </p>
       {error ? <p className={common.error}>{error}</p> : null}
-      <div>
+      <div className={common.confirm}>
         <button className={common.primaryButton} disabled={busy} type="submit">
-          {busy ? 'Сохраняем…' : 'Сохранить'}
+          {busy ? 'Подождите…' : 'Сохранить'}
+        </button>
+        <button className={common.secondaryButton} disabled={busy} onClick={() => void run(fillMyLocation)} type="button">
+          Я сейчас в кофейне
         </button>
       </div>
     </form>

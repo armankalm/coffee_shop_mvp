@@ -5,9 +5,9 @@ import com.coffeeshop.app.domain.CoffeeShop;
 import com.coffeeshop.app.domain.RefShopStatus;
 import com.coffeeshop.app.dto.shop.CoffeeShopDto;
 import com.coffeeshop.app.repository.CoffeeShopRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -26,8 +26,12 @@ class CoffeeShopServiceTest {
     @Mock
     private CoffeeShopRepository coffeeShopRepository;
 
-    @InjectMocks
     private CoffeeShopService coffeeShopService;
+
+    @BeforeEach
+    void setUp() {
+        coffeeShopService = new CoffeeShopService(coffeeShopRepository, "Asia/Almaty");
+    }
 
     private City buildCity(Long id, String name) {
         return City.builder().id(id).name(name).region("Region").country("KZ").active(true).build();

@@ -283,8 +283,9 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<ProductDto> getProducts(Long shopId) {
+        Set<Long> stopped = toppingRepository.findStoppedIds(shopId);
         return productRepository.findAllNotDeletedWithToppingsByShop(shopId).stream()
-                .map(ProductDto::from)
+                .map(product -> ProductDto.from(product, stopped))
                 .collect(Collectors.toList());
     }
 
@@ -302,7 +303,7 @@ public class AdminService {
                 .description(request.getDescription())
                 .availableToppings(availableToppings)
                 .build();
-        return ProductDto.from(productRepository.save(product));
+        return toDto(productRepository.save(product));
     }
 
     public ProductDto updateProduct(Long productId, CreateProductRequest request) {
@@ -318,7 +319,32 @@ public class AdminService {
         product.setAvailable(request.isAvailable());
         product.setDescription(request.getDescription());
         product.setAvailableToppings(resolveToppings(request.getAvailableToppingIds()));
-        return ProductDto.from(productRepository.save(product));
+        return toDto(productRepository.save(product));
+    }
+
+    /** Stop list: an unavailable product leaves the menu and cannot be ordered until it is back. */
+    public ProductDto setProductAvailability(Long productId, boolean available) {
+        Product product = productRepository.findByIdWithToppings(productId)
+                .filter(p -> p.getDeletedAt() == null)
+                .orElseThrow(() -> new NoSuchElementException("Product not found: " + productId));
+        product.setAvailable(available);
+        return toDto(productRepository.save(product));
+    }
+
+    /** Stop list of one shop; the topping stays on sale in the others. */
+    public void setToppingAvailability(Long shopId, Long toppingId, boolean available) {
+        if (!toppingRepository.existsById(toppingId)) {
+            throw new NoSuchElementException("Topping not found: " + toppingId);
+        }
+        if (available) {
+            toppingRepository.unstop(shopId, toppingId);
+        } else {
+            toppingRepository.stop(shopId, toppingId);
+        }
+    }
+
+    private ProductDto toDto(Product product) {
+        return ProductDto.from(product, toppingRepository.findStoppedIds(product.getCoffeeShop().getId()));
     }
 
     private Set<Topping> resolveToppings(Set<Long> toppingIds) {

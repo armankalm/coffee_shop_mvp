@@ -1,10 +1,15 @@
-import type { ToppingDto } from '../api/products'
+import type { ProductDto, ToppingDto } from '../api/products'
 
 export type ToppingGroup = {
   title: string
   /** Every topping in the group excludes the others (e.g. milk types): render as a radio group. */
   exclusive: boolean
   toppings: ToppingDto[]
+}
+
+/** Toppings that can be ordered now; the rest are on the shop's stop list. */
+export function orderableToppings(product: ProductDto) {
+  return product.availableToppings.filter((topping) => topping.available !== false)
 }
 
 function excludes(a: ToppingDto, b: ToppingDto) {

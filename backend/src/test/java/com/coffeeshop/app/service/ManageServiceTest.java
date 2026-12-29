@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.LocalTime;
 import java.util.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,7 +98,7 @@ class ManageServiceTest {
     void networkAdmin_cannotEditForeignShop() {
         when(shopRepository.findByIdWithDetails(20L)).thenReturn(Optional.of(otherShop));
 
-        assertThatThrownBy(() -> service.updateShop(admin.getEmail(), 20L, new ShopRequest("X", 1L, "A", "OPEN", null)))
+        assertThatThrownBy(() -> service.updateShop(admin.getEmail(), 20L, new ShopRequest("X", 1L, "A", "OPEN", null, null, null, null, null)))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
@@ -135,10 +136,31 @@ class ManageServiceTest {
         when(cityRepository.findById(1L)).thenReturn(Optional.of(city));
         when(shopStatusRepository.findByCode("OPEN")).thenReturn(Optional.of(open));
 
-        ShopView view = service.updateShop(root.getEmail(), 10L, new ShopRequest("S", 1L, "A", "OPEN", 2L));
+        ShopView view = service.updateShop(root.getEmail(), 10L, new ShopRequest("S", 1L, "A", "OPEN", 2L, null, null, null, null));
 
         assertThat(view.companyId()).isEqualTo(2L);
         verify(shopRepository).removeForeignAssignments(10L);
+    }
+
+    @Test
+    void shopHoursAndLocation_areSavedAndValidated() {
+        when(shopRepository.findByIdWithDetails(10L)).thenReturn(Optional.of(myShop));
+        when(cityRepository.findById(1L)).thenReturn(Optional.of(city));
+        when(shopStatusRepository.findByCode("OPEN")).thenReturn(Optional.of(open));
+        LocalTime eight = LocalTime.of(8, 0);
+
+        ShopView view = service.updateShop(admin.getEmail(), 10L,
+                new ShopRequest("S", 1L, "A", "OPEN", null, eight, LocalTime.of(22, 0), 43.2389, 76.8897));
+        assertThat(view.opensAt()).isEqualTo(eight);
+        assertThat(view.latitude()).isEqualTo(43.2389);
+
+        for (ShopRequest bad : List.of(
+                new ShopRequest("S", 1L, "A", "OPEN", null, eight, null, null, null),
+                new ShopRequest("S", 1L, "A", "OPEN", null, eight, eight, null, null),
+                new ShopRequest("S", 1L, "A", "OPEN", null, null, null, 43.2, null),
+                new ShopRequest("S", 1L, "A", "OPEN", null, null, null, 143.2, 76.8))) {
+            assertThatThrownBy(() -> service.updateShop(admin.getEmail(), 10L, bad)).isInstanceOf(ApiException.class);
+        }
     }
 
     @Test

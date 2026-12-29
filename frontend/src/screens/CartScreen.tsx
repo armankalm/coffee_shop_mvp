@@ -12,7 +12,7 @@ import { ProductPhoto } from '../components/ProductPhoto'
 import { formatMoney, pluralPositions } from '../format'
 import { useShop } from '../shop/ShopContext'
 import { useToast } from '../toast/ToastContext'
-import { isShopOpen } from '../shop/shopStatus'
+import { isShopOpen, shopStatusLabel } from '../shop/shopStatus'
 import { useQuickAdd } from '../menu/useQuickAdd'
 import { ShopLine } from './ShopLine'
 import styles from './Cream.module.css'
@@ -240,7 +240,7 @@ export function CartScreen() {
           shopName={shop.name}
           shopAddress={shop.address}
           shopOpen={isShopOpen(shop)}
-          shopStatus={shop.statusNameRu}
+          shopStatus={shopStatusLabel(shop)}
           itemCount={itemCount}
           total={total}
           error={error}
@@ -363,7 +363,7 @@ function CheckoutSheet({
         {!shopOpen ? (
           <p className={`${styles.alert} ${styles.sheetAlert}`} role="alert">
             <Icon name="alert" size={16} />
-            Кофейня сейчас закрыта — заказ может не принять бариста.
+            Кофейня сейчас закрыта и не принимает заказы. Корзина сохранится.
           </p>
         ) : null}
 
@@ -379,8 +379,8 @@ function CheckoutSheet({
             <span className={styles.muted}>{pluralPositions(itemCount)}</span>
             <b>{formatMoney(total)}</b>
           </div>
-          <button className={styles.cta} type="button" onClick={onConfirm} disabled={isSubmitting}>
-            <span>{isSubmitting ? 'Оформляем…' : 'Подтвердить заказ'}</span>
+          <button className={styles.cta} type="button" onClick={onConfirm} disabled={isSubmitting || !shopOpen}>
+            <span>{isSubmitting ? 'Оформляем…' : shopOpen ? 'Подтвердить заказ' : 'Кофейня закрыта'}</span>
             <span>{formatMoney(total)}</span>
           </button>
           <button className={`${styles.btn} ${styles.btnGhost}`} type="button" onClick={onClose}>

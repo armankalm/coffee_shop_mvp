@@ -6,9 +6,12 @@ import com.coffeeshop.app.dto.shop.CityDto;
 import com.coffeeshop.app.dto.shop.CoffeeShopDto;
 import com.coffeeshop.app.repository.CityRepository;
 import com.coffeeshop.app.repository.CoffeeShopRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
@@ -19,10 +22,13 @@ public class CityService {
 
     private final CityRepository cityRepository;
     private final CoffeeShopRepository coffeeShopRepository;
+    private final ZoneId businessZone;
 
-    public CityService(CityRepository cityRepository, CoffeeShopRepository coffeeShopRepository) {
+    public CityService(CityRepository cityRepository, CoffeeShopRepository coffeeShopRepository,
+                       @Value("${app.order.timezone:Asia/Almaty}") String businessZoneId) {
         this.cityRepository = cityRepository;
         this.coffeeShopRepository = coffeeShopRepository;
+        this.businessZone = ZoneId.of(businessZoneId);
     }
 
     public List<CityDto> getActiveCities() {
@@ -40,8 +46,9 @@ public class CityService {
     public List<CoffeeShopDto> getShopsByCity(Long cityId) {
         City city = cityRepository.findById(cityId)
                 .orElseThrow(() -> new NoSuchElementException("City not found: " + cityId));
+        LocalTime now = LocalTime.now(businessZone);
         return coffeeShopRepository.findByCityWithDetails(city).stream()
-                .map(CoffeeShopDto::from)
+                .map(shop -> CoffeeShopDto.from(shop, now))
                 .collect(Collectors.toList());
     }
 

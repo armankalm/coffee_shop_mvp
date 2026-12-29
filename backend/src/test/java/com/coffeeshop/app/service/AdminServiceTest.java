@@ -83,7 +83,7 @@ class AdminServiceTest {
         adminUser = User.builder().id(2L).email("admin@test.com").role(adminRole)
                 .company(network).assignedShops(new LinkedHashSet<>(Set.of(shop))).build();
         product = Product.builder().id(1L).name("Latte").category(coffeeCategory)
-                .basePrice(BigDecimal.valueOf(500)).available(true).build();
+                .basePrice(BigDecimal.valueOf(500)).available(true).coffeeShop(shop).build();
         topping = Topping.builder().id(1L).name("Oat Milk").type(milkType)
                 .price(BigDecimal.valueOf(100)).build();
         order = Order.builder().id(1L).user(user).shop(shop)
@@ -414,6 +414,38 @@ class AdminServiceTest {
         request.setBasePrice(BigDecimal.valueOf(500));
 
         assertThatThrownBy(() -> adminService.updateProduct(99L, request))
+                .isInstanceOf(NoSuchElementException.class);
+    }
+
+    @Test
+    void setProductAvailability_stopsAndReturnsTheProduct() {
+        Product product = Product.builder().id(1L).name("Latte").coffeeShop(shop).category(coffeeCategory).available(true).build();
+        when(productRepository.findByIdWithToppings(1L)).thenReturn(Optional.of(product));
+        when(productRepository.save(product)).thenReturn(product);
+
+        assertThat(adminService.setProductAvailability(1L, false).isAvailable()).isFalse();
+        assertThat(adminService.setProductAvailability(1L, true).isAvailable()).isTrue();
+    }
+
+    @Test
+    void setToppingAvailability_touchesOnlyThisShop() {
+        when(toppingRepository.existsById(1L)).thenReturn(true);
+
+        adminService.setToppingAvailability(7L, 1L, false);
+        verify(toppingRepository).stop(7L, 1L);
+        adminService.setToppingAvailability(7L, 1L, true);
+        verify(toppingRepository).unstop(7L, 1L);
+
+        assertThatThrownBy(() -> adminService.setToppingAvailability(7L, 99L, false))
+                .isInstanceOf(NoSuchElementException.class);
+    }
+
+    @Test
+    void setProductAvailability_deletedProduct_cannotComeBack() {
+        Product product = Product.builder().id(1L).name("Latte").deletedAt(Instant.now()).build();
+        when(productRepository.findByIdWithToppings(1L)).thenReturn(Optional.of(product));
+
+        assertThatThrownBy(() -> adminService.setProductAvailability(1L, true))
                 .isInstanceOf(NoSuchElementException.class);
     }
 

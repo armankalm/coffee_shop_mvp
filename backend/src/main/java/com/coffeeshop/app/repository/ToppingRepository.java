@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface ToppingRepository extends JpaRepository<Topping, Long> {
@@ -35,6 +36,20 @@ public interface ToppingRepository extends JpaRepository<Topping, Long> {
            "JOIN FETCH t.type " +
            "WHERE t.id IN :ids")
     List<Topping> findAllByIdWithIncompatibilities(@Param("ids") Collection<Long> ids);
+
+    /** Stop list of one shop. */
+    @Query(value = "SELECT topping_id FROM shop_stopped_toppings WHERE shop_id = :shopId", nativeQuery = true)
+    Set<Long> findStoppedIds(@Param("shopId") Long shopId);
+
+    @Modifying
+    @Query(value = "INSERT INTO shop_stopped_toppings (shop_id, topping_id) VALUES (:shopId, :toppingId) " +
+                   "ON CONFLICT DO NOTHING", nativeQuery = true)
+    void stop(@Param("shopId") Long shopId, @Param("toppingId") Long toppingId);
+
+    @Modifying
+    @Query(value = "DELETE FROM shop_stopped_toppings WHERE shop_id = :shopId AND topping_id = :toppingId",
+           nativeQuery = true)
+    void unstop(@Param("shopId") Long shopId, @Param("toppingId") Long toppingId);
 
     @Modifying
     @Query(value = "DELETE FROM topping_incompatibilities", nativeQuery = true)

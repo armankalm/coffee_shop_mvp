@@ -13,6 +13,13 @@ export type CoffeeShopDto = {
   address: string
   status: string
   statusNameRu: string
+  /** Daily hours as HH:mm; null means around the clock. */
+  opensAt?: string | null
+  closesAt?: string | null
+  /** Whether customers can order right now, by the server clock. Null in staff responses. */
+  openNow?: boolean | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export function getCities() {

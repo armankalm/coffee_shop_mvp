@@ -35,6 +35,9 @@ class ProductServiceTest {
     private RefProductCategoryRepository refProductCategoryRepository;
 
     @Mock
+    private com.coffeeshop.app.repository.ToppingRepository toppingRepository;
+
+    @Mock
     private FileStorageService fileStorageService;
 
     @InjectMocks
@@ -53,7 +56,7 @@ class ProductServiceTest {
 
     private Product buildProduct(Long id, String name, RefProductCategory category) {
         return Product.builder()
-                .id(id).name(name).category(category)
+                .id(id).coffeeShop(com.coffeeshop.app.domain.CoffeeShop.builder().id(SHOP_ID).build()).name(name).category(category)
                 .basePrice(BigDecimal.valueOf(500))
                 .available(true)
                 .build();
@@ -82,6 +85,23 @@ class ProductServiceTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getCategory()).isEqualTo("COFFEE");
+    }
+
+    @Test
+    void stoppedToppings_areMarkedNotRemoved() {
+        var type = com.coffeeshop.app.domain.RefToppingType.builder().code("MILK").nameRu("Молоко").build();
+        var oat = com.coffeeshop.app.domain.Topping.builder().id(5L).name("Oat").type(type).price(BigDecimal.TEN).build();
+        var soy = com.coffeeshop.app.domain.Topping.builder().id(6L).name("Soy").type(type).price(BigDecimal.TEN).build();
+        Product latte = buildProduct(1L, "Latte", coffeeCategory);
+        latte.setAvailableToppings(java.util.Set.of(oat, soy));
+        when(productRepository.findAllAvailableWithToppingsByShop(SHOP_ID)).thenReturn(List.of(latte));
+        when(productRepository.findByIdWithToppings(1L)).thenReturn(Optional.of(latte));
+        when(toppingRepository.findStoppedIds(SHOP_ID)).thenReturn(java.util.Set.of(5L));
+
+        for (ProductDto dto : List.of(productService.getAll(SHOP_ID, null).get(0), productService.getById(1L))) {
+            assertThat(dto.getAvailableToppings()).hasSize(2)
+                    .allMatch(topping -> topping.isAvailable() == topping.getId().equals(6L));
+        }
     }
 
     @Test

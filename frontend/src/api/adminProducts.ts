@@ -1,4 +1,4 @@
-import { apiDelete, apiGet, apiPost, apiPut, apiUpload } from './client'
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, apiUpload } from './client'
 import { isCloudinaryConfigured, uploadToCloudinary } from './cloudinary'
 import type { ProductDto, ToppingDto } from './products'
 
@@ -31,6 +31,16 @@ export function createProduct(input: ProductInput) {
 
 export function updateProduct(productId: number, input: ProductInput) {
   return apiPut<ProductDto>(`/admin/products/${productId}`, input)
+}
+
+/** Stop list: `false` takes the product off the menu until it is back in stock. */
+export function setProductAvailability(productId: number, available: boolean) {
+  return apiPatch<ProductDto>(`/admin/products/${productId}/availability`, { available })
+}
+
+/** Stop list of one shop: other shops keep selling the topping. */
+export function setToppingAvailability(shopId: number, toppingId: number, available: boolean) {
+  return apiPatch<void>(`/admin/shops/${shopId}/toppings/${toppingId}/availability`, { available })
 }
 
 export function deleteProduct(productId: number) {

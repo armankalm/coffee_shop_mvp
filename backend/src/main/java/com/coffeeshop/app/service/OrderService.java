@@ -10,12 +10,14 @@ import com.coffeeshop.app.repository.*;
 import com.coffeeshop.app.service.board.OrderStatusChangedEvent;
 import com.coffeeshop.app.service.print.NewOrderEvent;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
@@ -70,8 +72,15 @@ public class OrderService {
         CoffeeShop shop = coffeeShopRepository.findByIdWithDetails(request.getShopId())
                 .orElseThrow(() -> new NoSuchElementException("Coffee shop not found: " + request.getShopId()));
 
-        if (!"OPEN".equals(shop.getStatus().getCode()) || !ShopAccess.isServed(shop)) {
+        if (!ShopAccess.isServed(shop)) {
             throw new IllegalStateException("Coffee shop is not accepting orders: " + shop.getName());
+        }
+        // Working hours limit customers only: staff at the counter may still serve a late guest.
+        boolean accepting = request.isAtCounter()
+                ? "OPEN".equals(shop.getStatus().getCode())
+                : shop.isOpenAt(LocalTime.now(businessZone));
+        if (!accepting) {
+            throw new ApiException(HttpStatus.CONFLICT, "Кофейня сейчас закрыта и не принимает заказы");
         }
 
         // At the counter the order belongs to the guest whose card was scanned; without a card it
@@ -114,7 +123,8 @@ public class OrderService {
                     .orElseThrow(() -> new NoSuchElementException("Product not found: " + itemRequest.getProductId()));
 
             if (!product.isAvailable()) {
-                throw new IllegalArgumentException("Product is not available: " + product.getName());
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "«" + product.getName() + "» закончился. Уберите его из заказа.");
             }
 
             if (!product.getCoffeeShop().getId().equals(shop.getId())) {
@@ -138,6 +148,13 @@ public class OrderService {
                     if (!allowedIds.contains(t.getId())) {
                         throw new IllegalArgumentException(
                                 "Topping '" + t.getName() + "' is not available for product '" + product.getName() + "'");
+                    }
+                }
+                Set<Long> stoppedIds = toppingRepository.findStoppedIds(shop.getId());
+                for (Topping t : toppings) {
+                    if (stoppedIds.contains(t.getId())) {
+                        throw new ApiException(HttpStatus.CONFLICT, "Добавка «" + t.getName()
+                                + "» закончилась. Измените «" + product.getName() + "» в корзине.");
                     }
                 }
             }

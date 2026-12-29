@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { ProductDto } from '../api/products'
 import { useCart } from '../cart/CartContext'
 import { useShop } from '../shop/ShopContext'
+import { orderableToppings } from './toppingGroups'
 import { useToast } from '../toast/ToastContext'
 
 /** Cart line id of a product without toppings (see CartContext.lineKey). */
@@ -31,7 +32,7 @@ export function useQuickAdd() {
       navigate('/locations')
       return
     }
-    if (product.availableToppings.length > 0) {
+    if (orderableToppings(product).length > 0) {
       navigate(`/product/${product.id}`)
       return
     }

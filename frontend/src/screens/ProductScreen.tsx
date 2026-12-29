@@ -9,7 +9,7 @@ import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { useFavorites } from '../favorites/FavoritesContext'
 import { formatMoney } from '../format'
-import { groupToppings, toggleTopping } from '../menu/toppingGroups'
+import { groupToppings, orderableToppings, toggleTopping } from '../menu/toppingGroups'
 import { useShop } from '../shop/ShopContext'
 import { useToast } from '../toast/ToastContext'
 import { ToppingPicker } from './ToppingPicker'
@@ -77,7 +77,7 @@ export function ProductScreen() {
 
   const validSelectedIds = useMemo(() => {
     if (!product) return []
-    const available = new Set(product.availableToppings.map((topping) => topping.id))
+    const available = new Set(orderableToppings(product).map((topping) => topping.id))
     return selectedIds.filter((id) => available.has(id))
   }, [product, selectedIds])
 

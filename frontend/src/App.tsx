@@ -48,8 +48,8 @@ function App() {
         <Route element={<RequireRole permission={KITCHEN_BOARD_PERMISSION} />}>
           <Route path="staff" element={<StaffHomeScreen />} />
           <Route path="staff/pos" element={<PosOrderScreen />} />
+          <Route path="staff/products" element={<StaffProductsScreen />} />
           <Route element={<RequireRole permission={PRODUCTS_MANAGE_PERMISSION} />}>
-            <Route path="staff/products" element={<StaffProductsScreen />} />
             <Route path="staff/products/new" element={<StaffProductEditScreen />} />
             <Route path="staff/products/:productId" element={<StaffProductEditScreen />} />
           </Route>

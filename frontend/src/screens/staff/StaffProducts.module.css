@@ -161,6 +161,55 @@
   font-weight: 600;
 }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.tabs button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed='true'] {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #12161a;
+}
+
+.stopBadge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(229, 72, 77, 0.16);
+  color: #ff6b6b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stopRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stopRow > .row {
+  flex: 1;
+  min-width: 0;
+}
+
+.stopRow > button {
+  flex-shrink: 0;
+  min-width: 104px;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -315,6 +364,8 @@
 }
 
 .primaryButton:disabled,
+.secondaryButton:disabled,
+.dangerOutline:disabled,
 .dangerButton:disabled {
   opacity: 0.5;
   cursor: not-allowed;

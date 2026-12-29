@@ -48,6 +48,7 @@
   (`docs/design-audit/mockup-b-cream.html`): `AppLayout` sets `html[data-theme="cream"]`; staff/kitchen keep the dark default.
   Customer screen styles live in `src/screens/Cream.module.css`; icons via `<Icon name=…>`; undo toasts via `useToast()`.
 - Customer tabs: Главная (`/home`) · Меню (`/catalog`) · Корзина · Профиль. The shop is picked from the header chip (`/locations`).
+- `ShopLine` refreshes the stored shop every minute (status, hours). `/locations` asks for the position on open and offers the nearest open shop (`NearestShopSheet`); it computes distances in the browser (`src/shop/geo.ts`); the position is never sent to the server.
 - Component styles use CSS Modules.
 - Global mobile-safe-area helpers are in `src/styles/global.css`.
 - Customer screens are constrained to the mobile shell; kitchen screens use a wider tablet-style shell.

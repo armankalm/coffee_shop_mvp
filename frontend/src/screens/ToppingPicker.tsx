@@ -54,19 +54,21 @@ export function ToppingPicker({ groups, selected, onToggle, onClear, hint }: Pro
       <div className={styles.chips} key={group.title} role="group" aria-label={group.title}>
         {group.toppings.map(topping => {
           const checked = selected.includes(topping.id)
+          const stopped = topping.available === false
           const photo = ingredientPhoto(topping.name)
           return (
             <button
               className={styles.chip}
               key={topping.id}
               aria-pressed={checked}
+              disabled={stopped}
               onClick={() => onToggle(topping.id)}
               type="button"
             >
               {photo ? <img src={photo} alt="" /> : <Icon name="cup" size={36} />}
               <span>{topping.name}</span>
-              <small>{topping.price ? '+' + formatMoney(topping.price) : 'Бесплатно'}</small>
-              <i key={String(checked)}><Icon name={checked ? 'check' : 'plus'} size={15} /></i>
+              <small>{stopped ? 'Закончилось' : topping.price ? '+' + formatMoney(topping.price) : 'Бесплатно'}</small>
+              {stopped ? null : <i key={String(checked)}><Icon name={checked ? 'check' : 'plus'} size={15} /></i>}
             </button>
           )
         })}

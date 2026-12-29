@@ -101,15 +101,15 @@ export function StaffHomeScreen() {
           <span className={styles.cardText}>Оформить заказ на кассе</span>
         </Link>
 
-        {canManageProducts ? (
-          <Link className={styles.card} to="/staff/products">
-            <span className={styles.cardIcon} aria-hidden="true">
-              📋
-            </span>
-            <span className={styles.cardTitle}>Меню</span>
-            <span className={styles.cardText}>Товары, цены и фото</span>
-          </Link>
-        ) : null}
+        <Link className={styles.card} to="/staff/products">
+          <span className={styles.cardIcon} aria-hidden="true">
+            📋
+          </span>
+          <span className={styles.cardTitle}>{canManageProducts ? 'Меню' : 'Стоп-лист'}</span>
+          <span className={styles.cardText}>
+            {canManageProducts ? 'Товары, цены, фото и стоп-лист' : 'Что закончилось — убрать из меню'}
+          </span>
+        </Link>
 
         {canManageNetwork ? (
           <Link className={styles.card} to="/manage">

@@ -1,6 +1,7 @@
 package com.coffeeshop.app.service;
 
 import com.coffeeshop.app.config.AccessDeniedException;
+import com.coffeeshop.app.config.ApiException;
 import com.coffeeshop.app.domain.*;
 import com.coffeeshop.app.dto.order.CreateOrderRequest;
 import com.coffeeshop.app.dto.order.OrderDto;
@@ -15,6 +16,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
@@ -141,7 +144,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void createOrder_closedShop_throwsIllegalState() {
+    void createOrder_closedShop_isRejected() {
         shop.setStatus(closedStatus);
         CreateOrderRequest request = new CreateOrderRequest();
         request.setShopId(1L);
@@ -151,12 +154,62 @@ class OrderServiceTest {
         when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
 
         assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not accepting orders");
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("закрыта");
+    }
+
+    /** Working hours that start in an hour, whatever the time is now. */
+    private void closeUntilLater() {
+        LocalTime now = LocalTime.now(ZoneId.of("Asia/Almaty"));
+        shop.setOpensAt(now.plusHours(1));
+        shop.setClosesAt(now.plusHours(2));
     }
 
     @Test
-    void createOrder_unavailableProduct_throwsIllegalArgument() {
+    void createOrder_outsideWorkingHours_isRejected() {
+        closeUntilLater();
+        CreateOrderRequest request = new CreateOrderRequest();
+        request.setShopId(1L);
+        request.setItems(List.of(new OrderItemRequest()));
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
+
+        assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("закрыта");
+        verifyNoInteractions(orderRepository);
+    }
+
+    @Test
+    void createOrder_outsideWorkingHours_isAllowedAtTheCounter() {
+        closeUntilLater();
+        user.setRole(RefUserRole.builder().code("BARISTA").build());
+        user.setCompany(shop.getCompany());
+        user.setAllNetworkShops(true);
+        OrderItemRequest item = new OrderItemRequest();
+        item.setProductId(1L);
+        item.setQuantity(1);
+        CreateOrderRequest request = new CreateOrderRequest();
+        request.setShopId(1L);
+        request.setAtCounter(true);
+        request.setItems(List.of(item));
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
+        when(coffeeShopRepository.findByCompanyWithDetails(1L)).thenReturn(List.of(shop));
+        when(productRepository.findByIdWithToppings(1L)).thenReturn(Optional.of(product));
+        when(refOrderStatusRepository.findByCode("NEW")).thenReturn(Optional.of(newStatus));
+        when(orderRepository.save(any(Order.class))).thenAnswer(inv -> {
+            Order order = inv.getArgument(0);
+            order.setId(1L);
+            when(orderRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(order));
+            return order;
+        });
+
+        assertThat(orderService.createOrder("test@example.com", request).getStatus()).isEqualTo("NEW");
+    }
+
+    @Test
+    void createOrder_unavailableProduct_isRejectedByName() {
         product.setAvailable(false);
 
         OrderItemRequest itemRequest = new OrderItemRequest();
@@ -173,8 +226,8 @@ class OrderServiceTest {
         when(refOrderStatusRepository.findByCode("NEW")).thenReturn(Optional.of(newStatus));
 
         assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("not available");
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Latte");
     }
 
     @Test
@@ -270,6 +323,30 @@ class OrderServiceTest {
         assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not available for product");
+    }
+
+    @Test
+    void createOrder_toppingStoppedInThisShop_isRejectedByName() {
+        Topping oat = Topping.builder().id(1L).name("Oat Milk").type(extrasType).price(BigDecimal.TEN).build();
+        product.setAvailableToppings(Set.of(oat));
+        OrderItemRequest item = new OrderItemRequest();
+        item.setProductId(1L);
+        item.setToppingIds(Set.of(1L));
+        item.setQuantity(1);
+        CreateOrderRequest request = new CreateOrderRequest();
+        request.setShopId(1L);
+        request.setItems(List.of(item));
+        when(userRepository.findByEmail("test@example.com")).thenReturn(Optional.of(user));
+        when(coffeeShopRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(shop));
+        when(productRepository.findByIdWithToppings(1L)).thenReturn(Optional.of(product));
+        when(toppingRepository.findAllByIdWithIncompatibilities(Set.of(1L))).thenReturn(List.of(oat));
+        when(toppingRepository.findStoppedIds(1L)).thenReturn(Set.of(1L));
+        when(refOrderStatusRepository.findByCode("NEW")).thenReturn(Optional.of(newStatus));
+
+        assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Oat Milk");
+        verify(orderRepository, never()).save(any());
     }
 
     @Test

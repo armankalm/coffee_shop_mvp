@@ -343,9 +343,42 @@ class AdminControllerTest {
 
     @Test
     @WithMockUser(username = "barista@test.com", roles = "BARISTA")
-    void getProducts_asBarista_returns403() throws Exception {
-        mockMvc.perform(get("/api/admin/products").param("shopId", "1"))
+    void stopList_asBarista_isAllowedButEditingIsNot() throws Exception {
+        when(adminService.getProducts(1L)).thenReturn(List.of(buildProductDto(1L, "Latte")));
+        when(adminService.setProductAvailability(1L, false)).thenReturn(buildProductDto(1L, "Latte"));
+
+        mockMvc.perform(get("/api/admin/products").param("shopId", "1")).andExpect(status().isOk());
+        mockMvc.perform(patch("/api/admin/products/1/availability")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"available\":false}"))
+                .andExpect(status().isOk());
+        verify(networkAccess).requireProduct("barista@test.com", 1L);
+        mockMvc.perform(delete("/api/admin/products/1")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "barista@test.com", roles = "BARISTA")
+    void toppingStopList_isLimitedToAccessibleShops() throws Exception {
+        doThrow(new com.coffeeshop.app.config.AccessDeniedException("another network"))
+                .when(networkAccess).requireShop("barista@test.com", 2L);
+        mockMvc.perform(patch("/api/admin/shops/1/toppings/5/availability")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"available\":false}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(patch("/api/admin/shops/2/toppings/5/availability")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"available\":false}"))
                 .andExpect(status().isForbidden());
+        verify(adminService).setToppingAvailability(1L, 5L, false);
+        verifyNoMoreInteractions(adminService);
+    }
+
+    @Test
+    @WithMockUser(username = "barista@test.com", roles = "BARISTA")
+    void stopList_ofAnotherNetwork_returns403() throws Exception {
+        doThrow(new com.coffeeshop.app.config.AccessDeniedException("another network"))
+                .when(networkAccess).requireProduct("barista@test.com", 1L);
+        mockMvc.perform(patch("/api/admin/products/1/availability")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"available\":false}"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(adminService);
     }
 
     @Test

@@ -141,8 +141,8 @@ public class AdminController {
         return ResponseEntity.noContent().build();
     }
 
+    // Baristas see the products too: they keep the stop list.
     @GetMapping("/products")
-    @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
     public ResponseEntity<List<ProductDto>> getProducts(Authentication authentication, @RequestParam("shopId") Long shopId) {
         networkAccess.requireShop(authentication.getName(), shopId);
         return ResponseEntity.ok(adminService.getProducts(shopId));
@@ -164,6 +164,26 @@ public class AdminController {
         networkAccess.requireProduct(authentication.getName(), id);
         networkAccess.requireShop(authentication.getName(), request.getShopId());
         return ResponseEntity.ok(adminService.updateProduct(id, request));
+    }
+
+    @PatchMapping("/products/{id}/availability")
+    public ResponseEntity<ProductDto> setProductAvailability(
+            Authentication authentication,
+            @PathVariable("id") Long id,
+            @Valid @RequestBody AvailabilityRequest request) {
+        networkAccess.requireProduct(authentication.getName(), id);
+        return ResponseEntity.ok(adminService.setProductAvailability(id, request.available()));
+    }
+
+    @PatchMapping("/shops/{shopId}/toppings/{toppingId}/availability")
+    public ResponseEntity<Void> setToppingAvailability(
+            Authentication authentication,
+            @PathVariable("shopId") Long shopId,
+            @PathVariable("toppingId") Long toppingId,
+            @Valid @RequestBody AvailabilityRequest request) {
+        networkAccess.requireShop(authentication.getName(), shopId);
+        adminService.setToppingAvailability(shopId, toppingId, request.available());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/products/{id}")

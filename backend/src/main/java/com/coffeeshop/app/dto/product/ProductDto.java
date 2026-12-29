@@ -20,7 +20,13 @@ public class ProductDto {
 
     public ProductDto() {}
 
+    /** Without the shop's stop list: every topping is reported as available. */
     public static ProductDto from(Product product) {
+        return from(product, Set.of());
+    }
+
+    /** Stopped toppings stay in the list, marked unavailable, so that editing a product does not lose them. */
+    public static ProductDto from(Product product, Set<Long> stoppedToppingIds) {
         ProductDto dto = new ProductDto();
         dto.id = product.getId();
         // getId() on a lazy proxy does not initialize it, so this costs no extra query.
@@ -33,7 +39,7 @@ public class ProductDto {
         dto.imagePath = product.getImagePath();
         dto.description = product.getDescription();
         dto.availableToppings = product.getAvailableToppings().stream()
-                .map(ToppingDto::from)
+                .map(topping -> ToppingDto.from(topping, stoppedToppingIds))
                 .collect(Collectors.toSet());
         return dto;
     }
