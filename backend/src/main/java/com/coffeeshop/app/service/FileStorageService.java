@@ -56,6 +56,14 @@ public class FileStorageService {
         return supabase != null && supabase.isEnabled();
     }
 
+    public void validateImagePath(String path) {
+        if (path.isEmpty()) return;
+        String prefix = useSupabase() ? supabase.publicUrlPrefix() : "/uploads/products/";
+        if (!path.startsWith(prefix) || !path.substring(prefix.length()).matches("[0-9a-f-]{36}\\.(png|jpe?g|webp|gif)")) {
+            throw new IllegalArgumentException("Загрузите изображение заново");
+        }
+    }
+
     public String store(MultipartFile file) throws IOException {
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType)) {

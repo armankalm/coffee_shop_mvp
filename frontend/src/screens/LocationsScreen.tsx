@@ -35,7 +35,7 @@ function ShopRow({ shop, selected, nearby, onChoose }: ShopRowProps) {
         <Icon name={selected ? 'check' : 'pin'} />
       </span>
       <span className={styles.shopRowBody}>
-        <b>{shop.name}</b>
+        <b>{shop.branding?.name && shop.branding.name !== shop.name ? shop.branding.name + ' · ' : ''}{shop.name}</b>
         <span>{nearby ? `${shop.city.name}, ${shop.address}` : shop.address}</span>
         <span className={open ? styles.statusOpen : styles.statusClosed}>
           {open ? null : <Icon name="clock" size={14} style={{ verticalAlign: -2, marginRight: 4 }} />}
@@ -118,7 +118,10 @@ export function LocationsScreen() {
     const filtered: Record<string, CoffeeShopDto[]> = {}
     for (const [city, shops] of Object.entries(shopsByCity)) {
       const matches = shops.filter(
-        (shop) => shop.name.toLowerCase().includes(trimmed) || shop.address.toLowerCase().includes(trimmed),
+        (shop) =>
+          shop.branding?.name.toLowerCase().includes(trimmed) ||
+          shop.name.toLowerCase().includes(trimmed) ||
+          shop.address.toLowerCase().includes(trimmed),
       )
       if (matches.length > 0) filtered[city] = matches
     }

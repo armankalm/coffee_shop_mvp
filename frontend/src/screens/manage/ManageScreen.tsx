@@ -6,20 +6,21 @@ import { useAuth } from '../../auth/AuthContext'
 import { COMPANIES_MANAGE_PERMISSION, hasPermission } from '../../auth/permissions'
 import { SkeletonRows } from '../../components'
 import common from '../staff/StaffProducts.module.css'
+import { BrandingPanel } from '../../branding/BrandingPanel'
 import { CompaniesTab } from './CompaniesTab'
 import styles from './Manage.module.css'
 import { ShopsTab } from './ShopsTab'
 import { UsersTab } from './UsersTab'
 
-type Tab = 'companies' | 'shops' | 'users'
+type Tab = 'companies' | 'shops' | 'users' | 'branding'
 
-const TAB_TITLES: Record<Tab, string> = { companies: 'Сети', shops: 'Кофейни', users: 'Люди' }
+const TAB_TITLES: Record<Tab, string> = { companies: 'Сети', shops: 'Кофейни', users: 'Люди', branding: 'Брендинг' }
 
 /** Super admins manage every network; network admins only the shops and the staff of their own. */
 export function ManageScreen() {
   const { session } = useAuth()
   const isSuper = hasPermission(session?.role, COMPANIES_MANAGE_PERMISSION, session?.permissions)
-  const tabs: Tab[] = isSuper ? ['companies', 'shops', 'users'] : ['shops', 'users']
+  const tabs: Tab[] = isSuper ? ['companies', 'shops', 'users', 'branding'] : ['shops', 'users', 'branding']
 
   const [tab, setTab] = useState<Tab>(tabs[0]!)
   const [data, setData] = useState<{ companies: Company[]; shops: ManagedShop[] } | null>(null)
@@ -72,6 +73,7 @@ export function ManageScreen() {
       {data && tab === 'shops' ? (
         <ShopsTab companies={data.companies} isSuper={isSuper} onChanged={reload} shops={data.shops} />
       ) : null}
+      {data && tab === 'branding' && <BrandingPanel companies={data.companies} isSuper={isSuper} />}
       {data && tab === 'users' ? (
         <UsersTab
           companies={data.companies}

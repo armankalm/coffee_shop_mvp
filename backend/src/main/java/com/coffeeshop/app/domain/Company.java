@@ -31,6 +31,13 @@ public class Company {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean brandingEnabled = true;
+
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    private Branding branding;
+
     public boolean isBlocked() {
         return blockedAt != null;
     }

@@ -1,11 +1,15 @@
 package com.coffeeshop.app.dto.shop;
 
 import com.coffeeshop.app.domain.CoffeeShop;
+import com.coffeeshop.app.domain.Branding;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import java.time.LocalTime;
 
 public class CoffeeShopDto {
+    private Branding branding;
+    public Branding getBranding() { return branding; }
+
     private Long id;
     private String name;
     private CityDto city;
@@ -40,6 +44,7 @@ public class CoffeeShopDto {
     /** For customers: also tells whether the shop takes orders at the given local time. */
     public static CoffeeShopDto from(CoffeeShop shop, LocalTime now) {
         CoffeeShopDto dto = from(shop);
+        dto.branding = Branding.forShop(shop);
         dto.openNow = shop.isOpenAt(now);
         return dto;
     }

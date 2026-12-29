@@ -7,6 +7,7 @@ export type CityDto = {
 }
 
 export type CoffeeShopDto = {
+  branding?: import('../branding/theme').Branding | null
   id: number
   name: string
   city: CityDto

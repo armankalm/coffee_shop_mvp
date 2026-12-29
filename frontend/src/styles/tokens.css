@@ -39,7 +39,7 @@
 /* Variant B «Cream» (docs/design-audit/mockup-b-cream.html): light warm theme of the customer app.
    Set on <html> by AppLayout; staff and kitchen screens keep the dark default. */
 :root[data-theme='cream'] {
-  color-scheme: light;
+  color-scheme: var(--brand-scheme, light);
   --bg: #FBF7F1;
   --surface: #FFFFFF;
   --surface-2: #F3ECE2;

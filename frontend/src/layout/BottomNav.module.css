@@ -47,7 +47,7 @@
 }
 
 .active {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .badge {

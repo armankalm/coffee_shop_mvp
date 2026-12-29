@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/RequireAuth'
 import { RequireRole } from './auth/RequireRole'
 import { KITCHEN_BOARD_PERMISSION, NETWORK_MANAGE_PERMISSION, PRODUCTS_MANAGE_PERMISSION } from './auth/permissions'
+import { ManagerBranding } from './branding/BrandingPanel'
 import { AppLayout } from './layout/AppLayout'
 import { KitchenLayout } from './layout/KitchenLayout'
 import {
@@ -50,6 +51,7 @@ function App() {
           <Route path="staff/pos" element={<PosOrderScreen />} />
           <Route path="staff/products" element={<StaffProductsScreen />} />
           <Route element={<RequireRole permission={PRODUCTS_MANAGE_PERMISSION} />}>
+            <Route path="staff/branding" element={<ManagerBranding />} />
             <Route path="staff/products/new" element={<StaffProductEditScreen />} />
             <Route path="staff/products/:productId" element={<StaffProductEditScreen />} />
           </Route>

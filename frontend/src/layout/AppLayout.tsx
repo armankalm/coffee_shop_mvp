@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 
+import { variables } from '../branding/theme'
 import { useCart } from '../cart/CartContext'
 import { Icon } from '../components'
 import { classNames } from '../components/classNames'
@@ -44,13 +45,17 @@ export function AppLayout() {
   const { lines } = useCart()
 
   // Variant B «Cream» is the customer theme; kitchen/staff screens live outside this layout.
-  useEffect(() => {
+  const theme = /^\/(login|auth|locations)(\/|$)/.test(location.pathname) ? null : shop?.branding?.theme
+  useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = 'cream'
+    const colors = theme ? variables(theme) : {}
+    for (const [key, value] of Object.entries(colors)) root.style.setProperty(key, value)
     return () => {
+      for (const key of Object.keys(colors)) root.style.removeProperty(key)
       delete root.dataset.theme
     }
-  }, [])
+  }, [theme])
 
   const showNav = !ROUTES_WITHOUT_NAV.some((pattern) => pattern.test(location.pathname))
   const shopLines = shop ? lines.filter((line) => line.shopId === shop.id) : []

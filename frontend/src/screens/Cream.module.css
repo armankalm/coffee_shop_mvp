@@ -81,7 +81,7 @@
 }
 
 .iconButton[aria-pressed='true'] {
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .iconButton[aria-pressed='true'] svg {
@@ -97,7 +97,7 @@
   justify-content: center;
   gap: 6px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -119,7 +119,8 @@
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: var(--accent-alt);
+  background: var(--secondary, var(--accent-alt));
+  color: var(--on-secondary, var(--on-accent));
 }
 
 .btnSecondary {
@@ -250,7 +251,7 @@
 .addGhost {
   border: 1.5px solid var(--accent);
   background: var(--surface);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .qty {
@@ -259,7 +260,7 @@
   align-items: center;
   gap: 2px;
   padding: 0 2px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -298,6 +299,7 @@
 /* ---------- Home ---------- */
 
 .hello {
+  overflow-wrap: anywhere;
   margin: 0;
   font-family: var(--font-serif);
   font-size: 30px;
@@ -494,7 +496,7 @@
   gap: 10px;
   padding: 0 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: var(--surface);
   color: var(--text-muted);
 }
@@ -504,7 +506,7 @@
 }
 
 .search:focus-within {
-  border-color: var(--accent);
+  border-color: var(--accent-text, var(--accent));
 }
 
 .search input {
@@ -557,7 +559,7 @@
   height: 44px;
   flex: none;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: var(--surface-2);
   color: var(--text-muted);
   font-size: 15px;
@@ -597,7 +599,7 @@
   padding: clamp(22px, 4vw, 52px);
   border-radius: var(--r-lg);
   color: var(--bg);
-  background: linear-gradient(90deg, var(--text) 28%, rgb(42 31 24 / 75%) 40%, transparent 78%),
+  background: linear-gradient(90deg, var(--text) 28%, var(--welcome-overlay, rgb(42 31 24 / 75%) 40%), transparent 86%),
     url('/menu/morning.webp') right 48% / 72% auto no-repeat, var(--text);
 }
 
@@ -612,7 +614,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   padding: 0 16px;
   min-height: 46px;
   background: var(--bg);
@@ -778,7 +780,7 @@
 
 .heroControls .iconButton {
   border: 0;
-  background: rgba(255, 255, 255, 0.88);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(8px);
 }
 
@@ -850,7 +852,7 @@
   transition: background 200ms, color 200ms;
 }
 
-.flavors sup { margin-left: 3px; color: var(--accent); }
+.flavors sup { margin-left: 3px; color: var(--accent-text, var(--accent)); }
 .flavors button[aria-pressed='true'] {
   color: var(--text);
   background: var(--surface);
@@ -1072,7 +1074,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--surface-2);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .emptyTitle {
@@ -1180,7 +1182,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--surface-2);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .optChevron {
@@ -1201,7 +1203,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: var(--accent);
   color: var(--on-accent);
   font-size: 16px;
@@ -1257,7 +1259,7 @@
 
 .bigNumber {
   margin: 4px 0 8px;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   font-family: var(--font-serif);
   font-size: 96px;
   font-weight: 600;
@@ -1270,7 +1272,7 @@
   gap: 6px;
   min-height: 34px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: var(--surface-2);
   color: var(--text);
   font-size: 14px;
@@ -1283,7 +1285,7 @@
 }
 
 .pillWarning {
-  background: #fbefd9;
+  background: var(--warning-soft, #fbefd9);
   color: var(--warning);
 }
 
@@ -1338,7 +1340,7 @@ li[data-done='true'] .dot {
 }
 
 li[data-current='true'] .dot {
-  border-color: var(--accent);
+  border-color: var(--accent-text, var(--accent));
   background: var(--accent-soft);
 }
 
@@ -1453,7 +1455,7 @@ li[data-current='true'] .dot {
   flex: none;
   border-radius: 50%;
   background: var(--surface);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
 }
 
 .cardBody {
@@ -1531,7 +1533,7 @@ li[data-current='true'] .dot {
   gap: 8px;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: transparent;
   color: var(--danger);
   font-size: 15px;
@@ -1711,7 +1713,7 @@ li[data-current='true'] .dot {
 }
 
 .shopGrid .shopRow:is(:hover, [aria-current='true']) {
-  border-color: var(--accent);
+  border-color: var(--accent-text, var(--accent));
   background: var(--accent-soft);
 }
 
@@ -1748,7 +1750,7 @@ li[data-current='true'] .dot {
   border-radius: 22px;
 }
 .cartLineTitle { display: flex; align-items: center; gap: 6px; }
-.cartLineTitle svg { color: var(--accent); flex: none; }
+.cartLineTitle svg { color: var(--accent-text, var(--accent)); flex: none; }
 .cartLineToppings { line-height: 1.45; }
 .cartLineFooter { flex-wrap: wrap; gap: 6px; }
 .cartLineFooter .qty { height: 44px; }

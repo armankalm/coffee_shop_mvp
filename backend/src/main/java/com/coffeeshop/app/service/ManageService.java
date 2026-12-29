@@ -117,6 +117,7 @@ public class ManageService {
         requireOwn(actor, shop.getCompany());
         Company before = shop.getCompany();
         apply(actor, shop, request);
+        if (!Objects.equals(idOf(before), idOf(shop.getCompany()))) shop.setBrandContent(null);
         shopRepository.saveAndFlush(shop);
         if (!Objects.equals(idOf(before), idOf(shop.getCompany()))) {
             ShopView view = ShopView.from(shop);

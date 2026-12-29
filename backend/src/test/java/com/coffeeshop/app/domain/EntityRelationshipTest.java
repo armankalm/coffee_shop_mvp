@@ -73,6 +73,23 @@ class EntityRelationshipTest {
                 .name("Default Shop").city(defaultCity).address("Addr").company(network).status(openStatus).build());
     }
 
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    @Test
+    void shopInheritsPersistedBrandWithLocalContacts() {
+        Branding.Theme theme = new Branding.Theme("#123456", "#234567", "#eeeeee", "#ffffff", false, 12, "Inter");
+        network.setBranding(new Branding("Brand", "Coffee", "", theme,
+                new Branding.Content("Hello", "", "brand", "", "", "")));
+        defaultShop.setBrandContent(new Branding.Content("", "", "", "", "55555", ""));
+        entityManager.flush();
+        entityManager.clear();
+        Branding brand = Branding.forShop(coffeeShopRepository.findAllVisibleWithDetails().get(0));
+        assertThat(brand.theme()).isEqualTo(theme);
+        assertThat(brand.content().instagram()).isEqualTo("brand");
+        assertThat(brand.content().phone()).isEqualTo("55555");
+    }
+
     @Test
     void saveAndFindUser() {
         User user = User.builder()

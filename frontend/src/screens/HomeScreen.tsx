@@ -7,6 +7,7 @@ import type { ProductDto } from '../api/products'
 import { getProducts } from '../api/products'
 import type { UserDto } from '../api/user'
 import { getCurrentUser } from '../api/user'
+import { BrandHeader, Contacts } from '../branding/BrandHeader'
 import { BonusCard } from '../bonus/BonusCard'
 import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
@@ -144,10 +145,11 @@ export function HomeScreen() {
       <div className={styles.stickyTop}>
         <ShopLine shop={shop} />
       </div>
+      {shop.branding && <BrandHeader brand={shop.branding} />}
       <div className={styles.welcome}>
         <h1 className={styles.hello} id="home-title">
-          {greeting()}
-          {firstName ? (
+          {shop.branding?.content.greeting || greeting()}
+          {firstName && !shop.branding?.content.greeting ? (
             <>
               ,<br />
               {firstName}
@@ -261,6 +263,7 @@ export function HomeScreen() {
           </div>
         </section>
       ) : null}
+      {shop.branding && <Contacts content={shop.branding.content} />}
     </section>
   )
 }

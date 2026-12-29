@@ -43,7 +43,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 0 20px;
-  border-radius: 999px;
+  border-radius: var(--button-radius, 999px);
   background: var(--text);
   color: var(--bg);
   font-size: 15px;

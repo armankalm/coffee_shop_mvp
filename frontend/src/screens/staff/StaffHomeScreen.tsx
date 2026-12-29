@@ -111,13 +111,19 @@ export function StaffHomeScreen() {
           </span>
         </Link>
 
+        {session?.role === 'MANAGER' && (
+          <Link className={styles.card} to="/staff/branding">
+            <span className={styles.cardTitle}>Брендинг</span>
+            <span className={styles.cardText}>Баннеры и контакты кофеен</span>
+          </Link>
+        )}
         {canManageNetwork ? (
           <Link className={styles.card} to="/manage">
             <span className={styles.cardIcon} aria-hidden="true">
               🏪
             </span>
             <span className={styles.cardTitle}>Управление</span>
-            <span className={styles.cardText}>Кофейни, сотрудники и доступы</span>
+            <span className={styles.cardText}>Кофейни, сотрудники и брендинг</span>
           </Link>
         ) : null}
       </nav>

@@ -26,6 +26,9 @@ public class CoffeeShop {
     @JoinColumn(name = "company_id")
     private Company company;
 
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    private Branding.Content brandContent;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "city_id", nullable = false)
     private City city;

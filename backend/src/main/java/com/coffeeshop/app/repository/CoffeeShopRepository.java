@@ -17,12 +17,14 @@ public interface CoffeeShopRepository extends JpaRepository<CoffeeShop, Long> {
     @Query("SELECT DISTINCT s FROM CoffeeShop s " +
            "JOIN FETCH s.city " +
            "JOIN FETCH s.status " +
+           "JOIN FETCH s.company " +
            "WHERE s.city = :city AND s.company.blockedAt IS NULL")
     List<CoffeeShop> findByCityWithDetails(@Param("city") City city);
 
     @Query("SELECT DISTINCT s FROM CoffeeShop s " +
            "JOIN FETCH s.city " +
            "JOIN FETCH s.status " +
+           "JOIN FETCH s.company " +
            "WHERE s.company.blockedAt IS NULL AND (LOWER(s.name) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "LOWER(s.city.name) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "LOWER(s.address) LIKE LOWER(CONCAT('%', :query, '%')))")
@@ -31,6 +33,7 @@ public interface CoffeeShopRepository extends JpaRepository<CoffeeShop, Long> {
     @Query("SELECT DISTINCT s FROM CoffeeShop s " +
            "JOIN FETCH s.city " +
            "JOIN FETCH s.status " +
+           "JOIN FETCH s.company " +
            "WHERE s.company.blockedAt IS NULL")
     List<CoffeeShop> findAllVisibleWithDetails();
 
