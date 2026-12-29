@@ -47,6 +47,17 @@ npm run dev
 - **Google OAuth** — вход через Google. Redirect URI:
   `https://<service>.onrender.com/api/auth/oauth/google/callback`.
 
+### Деплой на свой сервер (SSH)
+
+```bash
+cp deploy/server.env.example deploy/server.env   # один раз: адрес и порт сервера
+bash deploy/deploy.sh                            # выложить последний коммит
+bash deploy/deploy.sh --rollback                 # вернуть предыдущую версию
+```
+
+Образ собирается на своём компьютере из последнего коммита, перед обновлением делается дамп базы
+в `/root/backups`. Если новая версия не запустилась, скрипт сам возвращает прежнюю.
+
 ### Деплой на Render
 
 1. Render Dashboard → **New → Blueprint** → выбрать этот репозиторий.

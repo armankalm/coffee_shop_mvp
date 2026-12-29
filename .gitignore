@@ -23,3 +23,6 @@
 Thumbs.db
 .claude/
 .ralphex/progress/
+
+# Server address for deploy/deploy.sh
+deploy/server.env
