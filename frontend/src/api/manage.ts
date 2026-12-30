@@ -62,6 +62,27 @@ export type AccessInput = {
 
 export type UserPage = { items: ManagedUser[]; total: number; page: number; pageCount: number }
 
+/** One entry of the admin action history. */
+export type AdminAction = {
+  id: number
+  createdAt: string
+  actorEmail: string
+  actorName: string | null
+  actorRole: string
+  companyId: number | null
+  action: string
+  target: string | null
+  /** One change per line, e.g. «Цена: 1200 → 1400». */
+  details: string
+}
+export type AdminActionPage = { items: AdminAction[]; total: number; page: number; pageCount: number }
+
+export function getAdminActions(companyId: number | null, page: number) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (companyId != null) params.set('companyId', String(companyId))
+  return apiGet<AdminActionPage>(`/manage/actions?${params}`)
+}
+
 export const getCompanies = () => apiGet<Company[]>('/manage/companies')
 export const createCompany = (name: string) => apiPost<Company>('/manage/companies', { name }, true)
 export const renameCompany = (id: number, name: string) => apiPut<void>(`/manage/companies/${id}`, { name })

@@ -16,8 +16,14 @@ export function getTelegramInitData(): string {
   return getWebApp()?.initData ?? ''
 }
 
+/** A plain link opened in Telegram's built-in browser on iOS, as opposed to a Mini App. */
+export function isTelegramIosBrowser(): boolean {
+  return 'TelegramWebviewProxy' in window && !getTelegramInitData() && /iPhone|iPad|iPod/.test(navigator.userAgent)
+}
+
 /** Inside Telegram: tell the client the app is ready and open it full height. */
 export function initTelegramWebApp() {
+  if (isTelegramIosBrowser()) document.documentElement.dataset.telegramBrowser = ''
   const webApp = getWebApp()
   if (webApp?.initData) {
     webApp.ready()

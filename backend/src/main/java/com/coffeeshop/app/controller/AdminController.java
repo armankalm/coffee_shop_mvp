@@ -1,5 +1,7 @@
 package com.coffeeshop.app.controller;
 
+import com.coffeeshop.app.service.audit.Audited;
+import com.coffeeshop.app.service.audit.Audited.Target;
 import com.coffeeshop.app.domain.Company;
 import com.coffeeshop.app.dto.admin.*;
 import com.coffeeshop.app.dto.order.OrderDto;
@@ -116,6 +118,7 @@ public class AdminController {
 
     @PostMapping("/shops")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Создание кофейни", target = Target.SHOP)
     public ResponseEntity<CoffeeShopDto> createShop(
             Authentication authentication,
             @Valid @RequestBody CreateShopRequest request) {
@@ -125,6 +128,7 @@ public class AdminController {
 
     @PutMapping("/shops/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Изменение кофейни", target = Target.SHOP)
     public ResponseEntity<CoffeeShopDto> updateShop(
             Authentication authentication,
             @PathVariable("id") Long id,
@@ -135,6 +139,7 @@ public class AdminController {
 
     @DeleteMapping("/shops/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Удаление кофейни", target = Target.SHOP)
     public ResponseEntity<Void> deleteShop(Authentication authentication, @PathVariable("id") Long id) {
         networkAccess.requireShop(authentication.getName(), id);
         adminService.deleteShop(id);
@@ -150,6 +155,7 @@ public class AdminController {
 
     @PostMapping("/products")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Создание товара", target = Target.PRODUCT)
     public ResponseEntity<ProductDto> createProduct(Authentication authentication, @Valid @RequestBody CreateProductRequest request) {
         networkAccess.requireShop(authentication.getName(), request.getShopId());
         return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createProduct(request));
@@ -157,6 +163,7 @@ public class AdminController {
 
     @PutMapping("/products/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Изменение товара", target = Target.PRODUCT)
     public ResponseEntity<ProductDto> updateProduct(
             Authentication authentication,
             @PathVariable("id") Long id,
@@ -167,6 +174,7 @@ public class AdminController {
     }
 
     @PatchMapping("/products/{id}/availability")
+    @Audited(value = "Стоп-лист товаров", target = Target.PRODUCT)
     public ResponseEntity<ProductDto> setProductAvailability(
             Authentication authentication,
             @PathVariable("id") Long id,
@@ -176,6 +184,7 @@ public class AdminController {
     }
 
     @PatchMapping("/shops/{shopId}/toppings/{toppingId}/availability")
+    @Audited(value = "Стоп-лист добавок", target = Target.SHOP, id = "shopId")
     public ResponseEntity<Void> setToppingAvailability(
             Authentication authentication,
             @PathVariable("shopId") Long shopId,
@@ -188,6 +197,7 @@ public class AdminController {
 
     @DeleteMapping("/products/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Удаление товара", target = Target.PRODUCT)
     public ResponseEntity<Void> deleteProduct(Authentication authentication, @PathVariable("id") Long id) {
         networkAccess.requireProduct(authentication.getName(), id);
         adminService.deleteProduct(id);
@@ -197,12 +207,14 @@ public class AdminController {
     // Toppings and cities are shared by every network, so only super admins may change them.
     @PostMapping("/toppings")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Создание добавки", target = Target.TOPPING)
     public ResponseEntity<ToppingDto> createTopping(@Valid @RequestBody CreateToppingRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(adminService.createTopping(request));
     }
 
     @PutMapping("/toppings/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Изменение добавки", target = Target.TOPPING)
     public ResponseEntity<ToppingDto> updateTopping(
             @PathVariable("id") Long id,
             @Valid @RequestBody CreateToppingRequest request) {
@@ -211,6 +223,7 @@ public class AdminController {
 
     @DeleteMapping("/toppings/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Удаление добавки", target = Target.TOPPING)
     public ResponseEntity<Void> deleteTopping(@PathVariable("id") Long id) {
         adminService.deleteTopping(id);
         return ResponseEntity.noContent().build();
@@ -234,6 +247,7 @@ public class AdminController {
 
     @PostMapping("/users/{userId}/shops/{shopId}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Назначение в кофейню", target = Target.USER, id = "userId")
     public ResponseEntity<UserDto> assignShop(
             Authentication authentication,
             @PathVariable("userId") Long userId,
@@ -245,6 +259,7 @@ public class AdminController {
 
     @DeleteMapping("/users/{userId}/shops/{shopId}")
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Снятие с кофейни", target = Target.USER, id = "userId")
     public ResponseEntity<UserDto> unassignShop(
             Authentication authentication,
             @PathVariable("userId") Long userId,
@@ -270,6 +285,7 @@ public class AdminController {
 
     @PostMapping("/cities")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Создание города", target = Target.CITY)
     public ResponseEntity<CityDto> createCity(@Valid @RequestBody CreateCityRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(cityService.createCity(request.getName(), request.getRegion(), request.getCountry()));
@@ -277,6 +293,7 @@ public class AdminController {
 
     @PutMapping("/cities/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Изменение города", target = Target.CITY)
     public ResponseEntity<CityDto> updateCity(
             @PathVariable("id") Long id,
             @Valid @RequestBody CreateCityRequest request) {
@@ -286,6 +303,7 @@ public class AdminController {
 
     @DeleteMapping("/cities/{id}")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Удаление города", target = Target.CITY)
     public ResponseEntity<Void> deleteCity(@PathVariable("id") Long id) {
         cityService.deleteCity(id);
         return ResponseEntity.noContent().build();

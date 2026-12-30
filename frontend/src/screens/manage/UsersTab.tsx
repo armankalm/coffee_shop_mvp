@@ -16,15 +16,9 @@ import {
 import { SkeletonRows } from '../../components'
 import common from '../staff/StaffProducts.module.css'
 import styles from './Manage.module.css'
+import { ROLE_TITLES } from './roles'
 import { useAction } from './useAction'
 
-const ROLE_TITLES: Record<string, string> = {
-  USER: 'Клиент',
-  BARISTA: 'Бариста',
-  MANAGER: 'Менеджер',
-  ADMIN: 'Админ сети',
-  SUPER_ADMIN: 'Супер-админ',
-}
 const STAFF_ROLES = ['BARISTA', 'MANAGER', 'ADMIN']
 const SEARCH_DELAY_MS = 300
 

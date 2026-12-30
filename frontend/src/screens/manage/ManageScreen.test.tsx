@@ -84,6 +84,23 @@ describe('ManageScreen', () => {
     )
   })
 
+  it('network admin reads the action history', async () => {
+    const load = vi.spyOn(manageApi, 'getAdminActions').mockResolvedValue({
+      items: [{
+        id: 1, createdAt: '2026-12-30T06:00:00Z', actorEmail: 'a@t.kz', actorName: null, actorRole: 'ADMIN',
+        companyId: 1, action: 'Изменение товара', target: 'Латте', details: 'Цена: 1200 → 1400',
+      }],
+      total: 31, page: 0, pageCount: 2,
+    })
+    await renderAs('ADMIN')
+    await clickButton('История')
+    await waitFor(() => expect(document.body.textContent).toContain('Изменение товара: Латте'))
+    expect(document.body.textContent).toContain('Цена: 1200 → 1400')
+    expect(field('Сеть')).toBeNull()
+    await clickButton('Дальше')
+    await waitFor(() => expect(load).toHaveBeenLastCalledWith(null, 1))
+  })
+
   it('super admin blocks a network and sets a password', async () => {
     const block = vi.spyOn(manageApi, 'blockCompany').mockResolvedValue(undefined)
     const setPassword = vi.spyOn(manageApi, 'setUserPassword').mockResolvedValue(undefined)

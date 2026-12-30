@@ -11,7 +11,7 @@ import { ToastProvider } from '../toast/ToastContext'
 import { BottomNav } from './BottomNav'
 import styles from './AppLayout.module.css'
 
-const ROUTES_WITHOUT_NAV = [/^\/login/, /^\/auth\//, /^\/product\//]
+const ROUTES_WITHOUT_NAV = [/^\/login/, /^\/auth\//]
 /** Screens that show the floating «N позиций · Оформить» bar above the tab bar. */
 const ROUTES_WITH_CART_BAR = [/^\/$/, /^\/home$/, /^\/catalog$/]
 

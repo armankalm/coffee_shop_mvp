@@ -1,5 +1,7 @@
 package com.coffeeshop.app.controller;
 
+import com.coffeeshop.app.service.audit.Audited;
+import com.coffeeshop.app.service.audit.Audited.Target;
 import com.coffeeshop.app.dto.product.ProductDto;
 import com.coffeeshop.app.service.NetworkAccessGuard;
 import com.coffeeshop.app.service.ProductService;
@@ -26,6 +28,7 @@ public class ProductImageController {
 
     @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Фото товара", target = Target.PRODUCT)
     public ResponseEntity<ProductDto> uploadImage(
             Authentication authentication,
             @PathVariable Long id,
@@ -39,6 +42,7 @@ public class ProductImageController {
     /** Saves the Cloudinary URL of an image uploaded directly from the browser. */
     @PutMapping(value = "/{id}/image-url", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasAnyRole('MANAGER', 'ADMIN')")
+    @Audited(value = "Фото товара", target = Target.PRODUCT)
     public ResponseEntity<ProductDto> setImageUrl(
             Authentication authentication,
             @PathVariable Long id, @RequestBody ImageUrlRequest request) {

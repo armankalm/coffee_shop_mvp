@@ -120,6 +120,18 @@
   font-weight: 700;
 }
 
+.historyItem {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+}
+
+.changes {
+  font-size: 14px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .details {
   display: grid;
   gap: 18px;

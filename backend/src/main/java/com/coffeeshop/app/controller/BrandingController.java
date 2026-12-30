@@ -1,5 +1,7 @@
 package com.coffeeshop.app.controller;
 
+import com.coffeeshop.app.service.audit.Audited;
+import com.coffeeshop.app.service.audit.Audited.Target;
 import com.coffeeshop.app.domain.Branding;
 import com.coffeeshop.app.service.BrandingService;
 import com.coffeeshop.app.service.FileStorageService;
@@ -27,17 +29,20 @@ public class BrandingController {
 
     @PutMapping("/{id}/enabled")
     @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Audited(value = "Доступ к брендингу", target = Target.COMPANY)
     public void enable(Authentication auth, @PathVariable Long id, @RequestBody boolean enabled) {
         service.enable(auth.getName(), id, enabled);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
+    @Audited(value = "Оформление сети", target = Target.COMPANY)
     public void save(Authentication auth, @PathVariable Long id, @Valid @RequestBody Branding branding) {
         service.save(auth.getName(), id, branding);
     }
 
     @PutMapping("/{id}/shops/{shopId}")
+    @Audited(value = "Оформление кофейни", target = Target.SHOP, id = "shopId")
     public void saveBranch(Authentication auth, @PathVariable Long id, @PathVariable Long shopId,
                            @Valid @RequestBody Branding.Content content) {
         service.saveBranch(auth.getName(), id, shopId, content);

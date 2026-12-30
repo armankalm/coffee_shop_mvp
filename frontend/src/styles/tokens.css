@@ -36,6 +36,11 @@
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
+/* Telegram's iOS browser floats its toolbar over the bottom edge of the page and reports no inset for it. */
+:root[data-telegram-browser] {
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+}
+
 /* Variant B «Cream» (docs/design-audit/mockup-b-cream.html): light warm theme of the customer app.
    Set on <html> by AppLayout; staff and kitchen screens keep the dark default. */
 :root[data-theme='cream'] {

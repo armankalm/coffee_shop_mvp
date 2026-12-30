@@ -1,5 +1,7 @@
 package com.coffeeshop.app.controller;
 
+import com.coffeeshop.app.service.audit.Audited;
+import com.coffeeshop.app.service.audit.Audited.Target;
 import com.coffeeshop.app.dto.manage.ManageDtos.*;
 import com.coffeeshop.app.service.ManageService;
 import jakarta.validation.Valid;
@@ -32,6 +34,7 @@ public class ManageController {
     @PostMapping("/companies")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.CREATED)
+    @Audited(value = "Создание сети", target = Target.COMPANY)
     public CompanyView createCompany(@Valid @RequestBody CompanyRequest request) {
         return service.createCompany(request.name());
     }
@@ -39,6 +42,7 @@ public class ManageController {
     @PutMapping("/companies/{id}")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Audited(value = "Переименование сети", target = Target.COMPANY)
     public void renameCompany(@PathVariable("id") Long id, @Valid @RequestBody CompanyRequest request) {
         service.renameCompany(id, request.name());
     }
@@ -46,6 +50,7 @@ public class ManageController {
     @PostMapping("/companies/{id}/block")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Audited(value = "Блокировка сети", target = Target.COMPANY)
     public void blockCompany(Authentication auth, @PathVariable("id") Long id, @Valid @RequestBody BlockRequest request) {
         service.blockCompany(auth.getName(), id, request.reason());
     }
@@ -53,6 +58,7 @@ public class ManageController {
     @PostMapping("/companies/{id}/unblock")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Audited(value = "Разблокировка сети", target = Target.COMPANY)
     public void unblockCompany(Authentication auth, @PathVariable("id") Long id) {
         service.unblockCompany(auth.getName(), id);
     }
@@ -64,11 +70,13 @@ public class ManageController {
 
     @PostMapping("/shops")
     @ResponseStatus(HttpStatus.CREATED)
+    @Audited(value = "Создание кофейни", target = Target.SHOP)
     public ShopView createShop(Authentication auth, @Valid @RequestBody ShopRequest request) {
         return service.createShop(auth.getName(), request);
     }
 
     @PutMapping("/shops/{id}")
+    @Audited(value = "Изменение кофейни", target = Target.SHOP)
     public ShopView updateShop(Authentication auth, @PathVariable("id") Long id, @Valid @RequestBody ShopRequest request) {
         return service.updateShop(auth.getName(), id, request);
     }
@@ -84,11 +92,13 @@ public class ManageController {
 
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
+    @Audited(value = "Добавление сотрудника", target = Target.USER)
     public UserView createUser(Authentication auth, @Valid @RequestBody CreateUserRequest request) {
         return service.createUser(auth.getName(), request);
     }
 
     @PutMapping("/users/{id}/access")
+    @Audited(value = "Изменение доступа", target = Target.USER)
     public UserView updateAccess(Authentication auth, @PathVariable("id") Long id, @Valid @RequestBody AccessRequest request) {
         return service.updateAccess(auth.getName(), id, request);
     }
@@ -96,6 +106,7 @@ public class ManageController {
     @PostMapping("/users/{id}/block")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Audited(value = "Блокировка пользователя", target = Target.USER)
     public void blockUser(Authentication auth, @PathVariable("id") Long id) {
         service.blockUser(auth.getName(), id);
     }
@@ -103,6 +114,7 @@ public class ManageController {
     @PostMapping("/users/{id}/unblock")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Audited(value = "Разблокировка пользователя", target = Target.USER)
     public void unblockUser(Authentication auth, @PathVariable("id") Long id) {
         service.unblockUser(auth.getName(), id);
     }
@@ -110,6 +122,7 @@ public class ManageController {
     @PutMapping("/users/{id}/password")
     @PreAuthorize(SUPER_ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Audited(value = "Смена пароля пользователя", target = Target.USER)
     public void setPassword(Authentication auth, @PathVariable("id") Long id, @Valid @RequestBody PasswordRequest request) {
         service.setPassword(auth.getName(), id, request.password());
     }
