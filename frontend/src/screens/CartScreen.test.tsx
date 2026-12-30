@@ -22,9 +22,9 @@ vi.mock('../api/loyalty', () => ({
   COFFEE_CATEGORY: 'COFFEE',
   getMyBonusCard: () => Promise.resolve({ code: '1', goal: 7, progress: 0, rewards: mockBonus.rewards, pending: 0 }),
 }))
-const mockProducts = vi.hoisted(() => ({ menu: [10], byId: {} as Record<number, { shopId: number }> }))
+const mockProducts = vi.hoisted(() => ({ menu: [10], stopped: [] as number[], byId: {} as Record<number, { shopId: number }> }))
 vi.mock('../api/products', () => ({
-  getProducts: () => Promise.resolve(mockProducts.menu.map((id) => ({ id }))),
+  getProducts: () => Promise.resolve(mockProducts.menu.map((id) => ({ id, available: !mockProducts.stopped.includes(id) }))),
   getProductById: (id: number) => (mockProducts.byId[id] ? Promise.resolve(mockProducts.byId[id]) : Promise.reject(new Error('404'))),
 }))
 
@@ -37,6 +37,7 @@ describe('CartScreen', () => {
     localStorage.clear()
     mockBonus.rewards = 0
     mockProducts.menu = [10]
+    mockProducts.stopped = []
     mockProducts.byId = {}
     mockShopsApi.getShopById.mockReset()
     mockShopsApi.getShopById.mockRejectedValue(new Error('offline'))
@@ -165,6 +166,8 @@ describe('CartScreen', () => {
         { ...latte, id: '1:13:', productId: 13, productName: 'Foreign espresso' },
       ]),
     )
+    mockProducts.menu = [10, 12]
+    mockProducts.stopped = [12]
     mockProducts.byId = { 12: { shopId: 1 }, 13: { shopId: 2 } }
     const { container } = await renderIntoDocument(
       <MemoryRouter>
@@ -176,9 +179,9 @@ describe('CartScreen', () => {
       </MemoryRouter>,
     )
     const line = (name: string) => [...container.querySelectorAll('article')].find((a) => a.textContent?.includes(name))!
-    await waitFor(() => expect(line('Stopped espresso').textContent).toContain('Закончился'))
+    await waitFor(() => expect(line('Stopped espresso').textContent).toContain('Закончилось'))
     expect(line('Foreign espresso').textContent).toContain('Из другой кофейни')
-    expect(line('Current shop latte').textContent).not.toContain('Закончился')
+    expect(line('Current shop latte').textContent).not.toContain('Закончилось')
     expect(container.querySelector('[data-toast-lift]')!.textContent).toContain('1 позиция')
 
     await clickElement(findButton('Оформить заказ'))
@@ -202,7 +205,7 @@ describe('CartScreen', () => {
         </ShopProvider>
       </MemoryRouter>,
     )
-    await waitFor(() => expect(container.textContent).toContain('Закончился'))
+    await waitFor(() => expect(container.textContent).toContain('Закончилось'))
     expect((findButton('Оформить заказ') as HTMLButtonElement).disabled).toBe(true)
   })
 

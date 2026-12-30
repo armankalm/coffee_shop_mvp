@@ -1,7 +1,6 @@
 package com.coffeeshop.app.service;
 
 import com.coffeeshop.app.domain.Product;
-import com.coffeeshop.app.domain.RefProductCategory;
 import com.coffeeshop.app.dto.product.ProductDto;
 import com.coffeeshop.app.repository.ProductRepository;
 import com.coffeeshop.app.repository.RefProductCategoryRepository;
@@ -12,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -36,17 +36,16 @@ public class ProductService {
         this.fileStorageService = fileStorageService;
     }
 
+    /** Products on the stop list are included with {@code available: false}: guests see them as sold out. */
     public List<ProductDto> getAll(Long shopId, String categoryCode) {
-        List<Product> products;
-        if (categoryCode != null) {
-            RefProductCategory category = refProductCategoryRepository.findByCode(categoryCode)
-                    .orElseThrow(() -> new NoSuchElementException("Unknown category code: " + categoryCode));
-            products = productRepository.findByCategoryAndAvailableTrueWithToppingsByShop(category, shopId);
-        } else {
-            products = productRepository.findAllAvailableWithToppingsByShop(shopId);
+        if (categoryCode != null && refProductCategoryRepository.findByCode(categoryCode).isEmpty()) {
+            throw new NoSuchElementException("Unknown category code: " + categoryCode);
         }
         Set<Long> stopped = toppingRepository.findStoppedIds(shopId);
-        return products.stream().map(product -> ProductDto.from(product, stopped)).collect(Collectors.toList());
+        return productRepository.findAllNotDeletedWithToppingsByShop(shopId).stream()
+                .filter(product -> categoryCode == null || categoryCode.equals(product.getCategory().getCode()))
+                .sorted(Comparator.comparing(Product::getId))
+                .map(product -> ProductDto.from(product, stopped)).collect(Collectors.toList());
     }
 
     public ProductDto getById(Long id) {

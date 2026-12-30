@@ -63,23 +63,24 @@ class ProductServiceTest {
     }
 
     @Test
-    void getAll_noCategory_returnsAllAvailable() {
+    void getAll_noCategory_returnsStoppedOnesToo() {
         Product p1 = buildProduct(1L, "Latte", coffeeCategory);
         Product p2 = buildProduct(2L, "Green Tea", teaCategory);
-        when(productRepository.findAllAvailableWithToppingsByShop(SHOP_ID)).thenReturn(List.of(p1, p2));
+        p2.setAvailable(false);
+        when(productRepository.findAllNotDeletedWithToppingsByShop(SHOP_ID)).thenReturn(List.of(p1, p2));
 
         List<ProductDto> result = productService.getAll(SHOP_ID, null);
 
-        assertThat(result).hasSize(2);
-        verify(productRepository).findAllAvailableWithToppingsByShop(SHOP_ID);
-        verify(productRepository, never()).findByCategoryAndAvailableTrueWithToppingsByShop(any(), any());
+        assertThat(result).extracting(ProductDto::isAvailable).containsExactly(true, false);
+        verify(productRepository).findAllNotDeletedWithToppingsByShop(SHOP_ID);
     }
 
     @Test
     void getAll_withCategory_filtersCorrectly() {
         Product p1 = buildProduct(1L, "Latte", coffeeCategory);
         when(refProductCategoryRepository.findByCode("COFFEE")).thenReturn(Optional.of(coffeeCategory));
-        when(productRepository.findByCategoryAndAvailableTrueWithToppingsByShop(coffeeCategory, SHOP_ID)).thenReturn(List.of(p1));
+        when(productRepository.findAllNotDeletedWithToppingsByShop(SHOP_ID))
+                .thenReturn(List.of(p1, buildProduct(2L, "Green Tea", teaCategory)));
 
         List<ProductDto> result = productService.getAll(SHOP_ID, "COFFEE");
 
@@ -94,7 +95,7 @@ class ProductServiceTest {
         var soy = com.coffeeshop.app.domain.Topping.builder().id(6L).name("Soy").type(type).price(BigDecimal.TEN).build();
         Product latte = buildProduct(1L, "Latte", coffeeCategory);
         latte.setAvailableToppings(java.util.Set.of(oat, soy));
-        when(productRepository.findAllAvailableWithToppingsByShop(SHOP_ID)).thenReturn(List.of(latte));
+        when(productRepository.findAllNotDeletedWithToppingsByShop(SHOP_ID)).thenReturn(List.of(latte));
         when(productRepository.findByIdWithToppings(1L)).thenReturn(Optional.of(latte));
         when(toppingRepository.findStoppedIds(SHOP_ID)).thenReturn(java.util.Set.of(5L));
 

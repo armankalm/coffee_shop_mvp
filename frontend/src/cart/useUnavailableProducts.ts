@@ -6,14 +6,14 @@ type Unavailable = { shopId: number; reasons: Map<number, string> }
 
 const NONE = new Map<number, string>()
 
-/** The shop's menu lists only what can be ordered now, so whatever is missing from it is explained one by one. */
+/** Whatever the shop's menu does not offer right now is explained one by one. */
 async function findUnavailable(shopId: number, productIds: number[]): Promise<Map<number, string>> {
-  const menu = new Set((await getProducts(shopId)).map((product) => product.id))
+  const menu = new Set((await getProducts(shopId)).filter((product) => product.available).map((product) => product.id))
   const missing = productIds.filter((id) => !menu.has(id))
   const reasons = await Promise.all(
     missing.map(async (id): Promise<[number, string]> => {
       const product = await getProductById(id).catch(() => null)
-      return [id, product?.shopId != null && product.shopId !== shopId ? 'Из другой кофейни' : 'Закончился']
+      return [id, product?.shopId != null && product.shopId !== shopId ? 'Из другой кофейни' : 'Закончилось']
     }),
   )
   return new Map(reasons)

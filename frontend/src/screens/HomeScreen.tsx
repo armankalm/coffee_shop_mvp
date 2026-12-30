@@ -49,18 +49,24 @@ function relativeDay(value: string) {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }
 
-function FavoriteTile({ product }: { product: ProductDto }) {
+function FavoriteTile({ product, otherShop }: { product: ProductDto; otherShop: boolean }) {
   const { add } = useQuickAdd()
+  const orderable = product.available && !otherShop
   return (
-    <div className={styles.tile}>
+    <div className={`${styles.tile} ${orderable ? '' : styles.unavailable}`}>
       <div className={styles.photo}>
         <Link to={`/product/${product.id}`} aria-label={product.name} className={styles.tileLink}>
           <ProductPhoto name={product.name} imagePath={product.imagePath} width={132} className={styles.heroPhoto} />
         </Link>
-        <button className={styles.add} type="button" aria-label={`Добавить ${product.name}`} onClick={() => add(product)}>
-          <Icon name="plus" />
-        </button>
+        {orderable ? (
+          <button className={styles.add} type="button" aria-label={`Добавить ${product.name}`} onClick={() => add(product)}>
+            <Icon name="plus" />
+          </button>
+        ) : null}
       </div>
+      {orderable ? null : (
+        <span className={`${styles.soldOut} ${styles.soldOutCorner}`}>{otherShop ? 'Из другой кофейни' : 'Закончилось'}</span>
+      )}
       <Link to={`/product/${product.id}`} className={styles.tileLink} tabIndex={-1}>
         <h3>{product.name}</h3>
         <span>{formatMoney(product.basePrice)}</span>
@@ -132,10 +138,15 @@ export function HomeScreen() {
       .filter((order) => order.status === 'COMPLETED' && order.shopId === shop.id)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
   const images = new Map((data?.products ?? []).map((product) => [product.id, product.imagePath]))
-  const favorites = favoriteProducts.filter(
-    // Favorites of all shops come together; another shop's product cannot be ordered here.
-    (product) => product.available && (product.shopId == null || product.shopId === shop.id),
-  )
+  // Favorites are never hidden: what cannot be ordered here and now goes last, greyed out.
+  const current = new Map((data?.products ?? []).map((product) => [product.id, product]))
+  const favorites = favoriteProducts
+    .map((favorite) => {
+      const product = current.get(favorite.id) ?? favorite
+      const otherShop = product.shopId != null && product.shopId !== shop.id
+      return { product, otherShop, rank: otherShop ? 2 : product.available ? 0 : 1 }
+    })
+    .sort((a, b) => a.rank - b.rank)
   const popular = (data?.products ?? []).filter((product) => product.available).slice(0, 4)
   const categories = new Map<string, ProductDto>()
   for (const product of data?.products ?? []) {
@@ -244,8 +255,8 @@ export function HomeScreen() {
             </Link>
           </div>
           <div className={styles.rail}>
-            {favorites.map((product) => (
-              <FavoriteTile key={product.id} product={product} />
+            {favorites.map(({ product, otherShop }) => (
+              <FavoriteTile key={product.id} product={product} otherShop={otherShop} />
             ))}
           </div>
         </section>

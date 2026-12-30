@@ -18,7 +18,7 @@ public interface FavoriteProductRepository extends JpaRepository<FavoriteProduct
            "LEFT JOIN FETCH t.type " +
            "LEFT JOIN FETCH t.incompatibleWith " +
            "JOIN FETCH p.category " +
-           "WHERE fp.user.id = :userId")
+           "WHERE fp.user.id = :userId AND p.deletedAt IS NULL")
     List<FavoriteProduct> findByUserId(@Param("userId") Long userId);
 
     Optional<FavoriteProduct> findByUserIdAndProductId(Long userId, Long productId);

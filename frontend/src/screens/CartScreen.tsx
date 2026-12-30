@@ -166,7 +166,7 @@ export function CartScreen() {
                     <span className={styles.cartLineTitle}>{line.productName}</span>
                     <p className={styles.cartLineToppings}>{line.toppingsLabel || 'Без добавок'}</p>
                     <div className={styles.cartLineFooter}>
-                      <b>{reason}</b>
+                      <span className={styles.soldOut}>{reason}</span>
                       <div className={`${styles.qty} ${styles.qtySoft}`}>
                         <button type="button" aria-label={`Удалить ${line.productName}`} onClick={() => handleRemove(line)}>
                           <Icon name="trash" size={16} />

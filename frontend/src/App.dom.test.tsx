@@ -112,7 +112,7 @@ describe('App async routes', () => {
     await waitFor(() => {
       expect(container.textContent).toContain('Iced latte')
       expect(container.textContent).toContain('Coffee')
-      expect(container.textContent).not.toContain('Sold out raf')
+      expect(container.textContent).toMatch(/Sold out raf.*Закончилось/)
     })
   })
 

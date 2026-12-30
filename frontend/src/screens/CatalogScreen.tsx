@@ -33,18 +33,16 @@ export function MenuRow({ product }: { product: ProductDto }) {
 
   return (
     <article className={`${styles.item} ${product.available ? '' : styles.unavailable}`}>
-      <Link className={styles.itemLink} to={`/product/${product.id}`} aria-label={`${product.name}, ${priceLabel}`}>
+      <Link className={styles.itemLink} to={`/product/${product.id}`} aria-label={`${product.name}, ${priceLabel}${product.available ? '' : ', закончилось'}`}>
         <ProductPhoto className={styles.photo} name={product.name} imagePath={product.imagePath} width={260} />
         <span className={styles.itemBody}>
           <span className={styles.itemTitle}>{product.name}</span>
-          <span className={styles.itemDesc}>
-            {product.available ? (product.description ?? '') : 'Закончился'}
-          </span>
+          <span className={styles.itemDesc}>{product.description ?? ''}</span>
           <span className={styles.itemPrice}>{priceLabel}</span>
         </span>
       </Link>
       {!product.available ? (
-        <span />
+        <span className={`${styles.soldOut} ${styles.soldOutCorner}`}>Закончилось</span>
       ) : quantity > 0 ? (
         <div className={styles.qty} role="group" aria-label={`${product.name}: ${quantity} в корзине`}>
           <button type="button" aria-label={`Убрать один ${product.name}`} onClick={() => decrease(product)}>
@@ -131,7 +129,6 @@ export function CatalogScreen() {
 
     const byCategory = new Map<string, MenuSection>()
     for (const product of state.products) {
-      if (!product.available) continue
       if (onlyFavorites && !favorites.has(product.id)) continue
       if (
         needle &&
@@ -147,6 +144,10 @@ export function CatalogScreen() {
       }
       section.products.push(product)
       byCategory.set(product.category, section)
+    }
+    // Sold out products stay in the menu, after the ones that can be ordered.
+    for (const section of byCategory.values()) {
+      section.products.sort((a, b) => Number(b.available) - Number(a.available))
     }
     return Array.from(byCategory.values())
   }, [state, query, onlyFavorites, favoriteProductIds])

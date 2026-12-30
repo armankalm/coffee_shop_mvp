@@ -168,7 +168,7 @@ export function ProductScreen() {
 
   return (
     <section className={styles.productScreen} aria-labelledby="product-title">
-      <div className={styles.hero}>
+      <div className={`${styles.hero} ${product.available ? '' : styles.heroSoldOut}`}>
         <ProductPhoto imagePath={product.imagePath} alt={product.name} className={styles.heroPhoto} />
         <div className={styles.heroControls}>
           <button className={styles.iconButton} type="button" aria-label="Назад" onClick={goBack}>
@@ -197,7 +197,7 @@ export function ProductScreen() {
           {!product.available ? (
             <>
               <span aria-hidden="true">·</span>
-              <span>Закончился</span>
+              <span className={styles.soldOut}>Закончилось</span>
             </>
           ) : null}
         </p>
@@ -236,7 +236,7 @@ export function ProductScreen() {
             type="button"
             disabled={!orderable}
           >
-            {!product.available ? 'Закончился' : otherShop ? 'Из другой кофейни' : editingLine ? 'Сохранить' : 'В корзину'}
+            {!product.available ? 'Закончилось' : otherShop ? 'Из другой кофейни' : editingLine ? 'Сохранить' : 'В корзину'}
             <b key={totalPrice} aria-live="polite">{formatMoney(totalPrice)}</b>
           </button>
         </div>
