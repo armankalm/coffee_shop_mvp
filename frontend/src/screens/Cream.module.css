@@ -452,6 +452,15 @@
   flex: none;
 }
 
+.tileTrigger {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  cursor: pointer;
+}
+
 .tileLink {
   color: inherit;
   text-decoration: none;
@@ -1659,6 +1668,16 @@ li[data-current='true'] .dot {
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 400;
+}
+
+.productBody .freeNote {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--accent-text, var(--accent));
+  background: var(--accent-soft);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .orderItem .freeNote {

@@ -21,6 +21,9 @@ public class OrderDto {
     private String statusNameRu;
     private boolean atCounter;
     private BigDecimal total;
+    private Integer rankPercent;
+    private BigDecimal rankSavings;
+    private String rankGift;
     private Instant createdAt;
     private List<OrderItemDto> items;
 
@@ -37,6 +40,9 @@ public class OrderDto {
         dto.statusNameRu = order.getStatus().getNameRu();
         dto.atCounter = order.isAtCounter();
         dto.total = order.getTotal();
+        dto.rankPercent = order.getRankPercent();
+        dto.rankSavings = order.getRankSavings();
+        dto.rankGift = order.getRankGift();
         dto.createdAt = order.getCreatedAt();
         dto.items = order.getItems().stream()
                 .map(OrderItemDto::from)
@@ -68,6 +74,9 @@ public class OrderDto {
     public String getStatusNameRu() { return statusNameRu; }
     public boolean isAtCounter() { return atCounter; }
     public BigDecimal getTotal() { return total; }
+    public Integer getRankPercent() { return rankPercent; }
+    public BigDecimal getRankSavings() { return rankSavings; }
+    public String getRankGift() { return rankGift; }
     public Instant getCreatedAt() { return createdAt; }
     public List<OrderItemDto> getItems() { return items; }
 }

@@ -6,6 +6,9 @@ import { COFFEE_CATEGORY, getMyBonusCard } from '../api/loyalty'
 import { createOrder } from '../api/orders'
 import { getProducts, type ProductDto } from '../api/products'
 import { countCoffees, freeCoffeeDiscount } from '../bonus/bonus'
+import { paidLines, rewardValue, samePerk } from '../bonus/menuGift'
+import { DiscountPicker } from '../bonus/DiscountPicker'
+import { getProgress, type Perk } from '../api/ranks'
 import { useCart, type CartLine } from '../cart/CartContext'
 import { useUnavailableProducts } from '../cart/useUnavailableProducts'
 import { Icon } from '../components'
@@ -48,6 +51,19 @@ export function CartScreen() {
   const [bonusReload, setBonusReload] = useState(0)
   const shopId = shop?.id
   const hasLines = shopLines.length > 0
+  const [offers, setOffers] = useState<{ shopId: number; perks: Perk[]; menu: ProductDto[] }>()
+  const [chosen, setChosen] = useState<{ shopId: number; perk: Perk }>()
+  useEffect(() => {
+    if (!shopId || !hasLines) return
+    let current = true
+    getProgress(shopId).then(async data => {
+      if (!current) return
+      const perks = data.local?.offers.filter(o => o.state === 'READY' && (o.perk.discountPercent || o.perk.giftKind)).map(o => o.perk) ?? []
+      const menu = perks.some(p => p.giftKind) ? await getProducts(shopId) : []
+      if (current) setOffers({ shopId, perks, menu })
+    }).catch(() => { if (current) setOffers(undefined) })
+    return () => { current = false }
+  }, [shopId, hasLines, bonusReload])
 
   useEffect(() => {
     if (shopId == null || !hasLines) return
@@ -72,7 +88,15 @@ export function CartScreen() {
   const maxFree = Math.min(bonus?.rewards ?? 0, countCoffees(coffees))
   const freeCoffees = Math.min(chosenFree ?? maxFree, maxFree)
   const discount = freeCoffeeDiscount(coffees, freeCoffees)
-  const total = fullPrice - discount
+  const subtotal = fullPrice - discount
+  const perks = offers && offers.shopId === shopId ? offers.perks : []
+  const menu = offers?.menu ?? []
+  const paid = paidLines(orderLines, bonus?.coffeeIds, freeCoffees)
+  const rankDiscount = perks.find(p => chosen && chosen.shopId === shopId && samePerk(chosen.perk, p)
+    && rewardValue(p, subtotal, paid, menu).savings > 0)
+  const reward = rankDiscount && rewardValue(rankDiscount, subtotal, paid, menu)
+  const savings = reward?.savings ?? 0
+  const total = Math.round((subtotal - savings) * 100) / 100
 
   // Destructive actions are undoable instead of silent (audit K1/K2).
   function handleClear() {
@@ -113,6 +137,7 @@ export function CartScreen() {
           quantity: line.quantity,
         })),
         ...(freeCoffees > 0 ? { freeCoffees } : {}),
+        ...(rankDiscount ? { rankDiscount } : {}),
       })
       clearShop(shop.id)
       navigate(`/order/${order.id}`)
@@ -215,6 +240,8 @@ export function CartScreen() {
             <Icon name="plus" size={18} /> Добавить ещё
           </Link>
           {shop && <Pairings key={shop.id} shopId={shop.id} lines={shopLines} />}
+          <DiscountPicker subtotal={subtotal} perks={perks} choice={rankDiscount} lines={paid} menu={menu}
+            onChange={perk => setChosen(perk && shopId ? { shopId, perk } : undefined)} />
           {maxFree > 0 ? (
             <div className={styles.bonusRow}>
               <span>
@@ -276,6 +303,8 @@ export function CartScreen() {
           shopStatus={shopStatusLabel(shop)}
           itemCount={itemCount}
           total={total}
+          savings={savings}
+          gift={rankDiscount?.giftKind ? reward?.label : undefined}
           error={error}
           isSubmitting={isSubmitting}
         />
@@ -327,6 +356,8 @@ type CheckoutSheetProps = {
   shopStatus: string
   itemCount: number
   total: number
+  savings: number
+  gift: string | undefined
   error: string | null
   isSubmitting: boolean
 }
@@ -340,6 +371,8 @@ function CheckoutSheet({
   shopStatus,
   itemCount,
   total,
+  savings,
+  gift,
   error,
   isSubmitting,
 }: CheckoutSheetProps) {
@@ -408,6 +441,7 @@ function CheckoutSheet({
         ) : null}
 
         <div className={styles.sheetActions}>
+          {savings > 0 && <span className={styles.muted}>{gift ? 'В подарок × 1 · ' + gift : 'Скидка за уровень'} · −{formatMoney(savings)}</span>}
           <div className={styles.summary}>
             <span className={styles.muted}>{pluralPositions(itemCount)}</span>
             <b>{formatMoney(total)}</b>

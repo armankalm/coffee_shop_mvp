@@ -45,6 +45,9 @@ public class OrderItemBoardDto {
         String note = item.getToppings().stream()
                 .map(topping -> topping.getName())
                 .collect(Collectors.joining(", "));
+        if (item.getRankGift() != null) {
+            note = (note.isBlank() ? "" : note + " · ") + "В подарок за уровень × 1 — " + item.getRankGift();
+        }
         dto.comment = note.isBlank() ? null : note;
 
         return dto;

@@ -5,11 +5,14 @@ import { COFFEE_CATEGORY } from '../../api/loyalty'
 import { createOrder } from '../../api/orders'
 import { getProducts, type ProductDto } from '../../api/products'
 import { countCoffees, freeCoffeeDiscount } from '../../bonus/bonus'
+import { paidLines, rewardValue, type GiftLine } from '../../bonus/menuGift'
 import { Button, SkeletonRows, Stepper } from '../../components'
 import { classNames } from '../../components/classNames'
 import { formatMoney } from '../../mocks'
 import { useStaffShops } from '../../staff/useStaffShops'
 import { GuestCard, type GuestCardValue } from './GuestCard'
+import { GuestPerks } from './GuestPerks'
+import type { Perk } from '../../api/ranks'
 import styles from './PosOrderScreen.module.css'
 
 type Cart = Record<number, number> // productId -> quantity
@@ -74,25 +77,38 @@ export function PosOrderScreen() {
     }
   }, [selectedShopId])
 
-  const fullPrice = useMemo(
-    () =>
-      products.reduce((sum, product) => sum + (cart[product.id] ?? 0) * product.basePrice, 0),
-    [products, cart],
-  )
+  const [topping, setTopping] = useState('')
+  const orderLines: GiftLine[] = []
+  for (const p of products) {
+    const quantity = cart[p.id]
+    if (!quantity) continue
+    const extra = p.availableToppings.find(t => t.available !== false && p.id + ':' + t.id === topping)
+    const base = { productId: p.id, basePrice: p.basePrice }
+    if (extra) orderLines.push({ ...base, quantity: 1, toppingIds: [extra.id], toppingsPrice: extra.price })
+    const rest = quantity - (extra ? 1 : 0)
+    if (rest) orderLines.push({ ...base, quantity: rest, toppingIds: [], toppingsPrice: 0 })
+  }
+  const fullPrice = orderLines.reduce((sum, l) => sum + (l.basePrice + l.toppingsPrice) * l.quantity, 0)
 
   const itemCount = useMemo(
     () => Object.values(cart).reduce((sum, quantity) => sum + quantity, 0),
     [cart],
   )
 
-  const coffees = products
-    .filter((product) => product.category === COFFEE_CATEGORY && cart[product.id])
-    .map((product) => ({ unitPrice: product.basePrice, quantity: cart[product.id]! }))
+  const coffeeIds = new Set(products.filter(p => p.category === COFFEE_CATEGORY).map(p => p.id))
+  const coffees = orderLines.filter(l => coffeeIds.has(l.productId))
+    .map(l => ({ unitPrice: l.basePrice + l.toppingsPrice, quantity: l.quantity }))
   const maxFree = Math.min(guest?.rewards ?? 0, countCoffees(coffees))
   const freeCoffees = Math.min(chosenFree, maxFree)
-  const total = fullPrice - freeCoffeeDiscount(coffees, freeCoffees)
+  const [selectedPerk, setSelectedPerk] = useState<Perk>()
+  const subtotal = fullPrice - freeCoffeeDiscount(coffees, freeCoffees)
+  const paid = paidLines(orderLines, coffeeIds, freeCoffees)
+  const savings = guest && selectedPerk ? rewardValue(selectedPerk, subtotal, paid, products).savings : 0
+  const total = Math.round((subtotal - savings) * 100) / 100
 
   function changeGuest(card: GuestCardValue | null) {
+    setTopping('')
+    setSelectedPerk(undefined)
     setGuest(card)
     setChosenFree(0)
   }
@@ -108,6 +124,7 @@ export function PosOrderScreen() {
   )
 
   function changeQuantity(productId: number, delta: number) {
+    if (delta < 0 && cart[productId] === 1 && topping.startsWith(productId + ':')) setTopping('')
     setCart((current) => {
       const next = Math.max(0, (current[productId] ?? 0) + delta)
       const updated = { ...current, [productId]: next }
@@ -128,12 +145,9 @@ export function PosOrderScreen() {
         atCounter: true,
         ...(guest ? { loyaltyCode: guest.code } : {}),
         ...(freeCoffees > 0 ? { freeCoffees } : {}),
+        ...(savings > 0 && selectedPerk ? { rankDiscount: selectedPerk } : {}),
         ...(trimmedName ? { customerName: trimmedName } : {}),
-        items: Object.entries(cart).map(([productId, quantity]) => ({
-          productId: Number(productId),
-          toppingIds: [],
-          quantity,
-        })),
+        items: orderLines.map(({ productId, quantity, toppingIds }) => ({ productId, quantity, toppingIds })),
       })
       // Show the per-shop daily number (what the pickup board displays),
       // falling back to the global id for legacy orders.
@@ -181,7 +195,11 @@ export function PosOrderScreen() {
           <select
             className={styles.input}
             value={selectedShopId ?? ''}
-            onChange={(event) => selectShop(Number(event.target.value))}
+            onChange={(event) => {
+              setSelectedPerk(undefined)
+              setTopping('')
+              selectShop(Number(event.target.value))
+            }}
             disabled={shopsLoading || shops.length === 0}
           >
             {shops.map((shop) => (
@@ -194,6 +212,11 @@ export function PosOrderScreen() {
       </section>
 
       <GuestCard card={guest} onChange={changeGuest} />
+      {guest && selectedShopId != null && (
+        <GuestPerks key={selectedShopId + '-' + guest.code} shopId={selectedShopId} code={guest.code}
+          subtotal={subtotal} choice={selectedPerk} onChange={setSelectedPerk} lines={paid} menu={products}
+          topping={topping} onTopping={setTopping} />
+      )}
 
       {maxFree > 0 ? (
         <div className={styles.free}>

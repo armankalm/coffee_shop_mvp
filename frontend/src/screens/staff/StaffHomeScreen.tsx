@@ -118,6 +118,13 @@ export function StaffHomeScreen() {
           </Link>
         )}
         {canManageNetwork ? (
+          <Link className={styles.card} to={selectedShopId == null ? '/manage?tab=ranks' : `/manage?tab=ranks&shop=${selectedShopId}`}>
+            <span className={styles.cardIcon} aria-hidden="true">🎁</span>
+            <span className={styles.cardTitle}>Рейтинг и привилегии</span>
+            <span className={styles.cardText}>Подарки, скидки и снижение уровня</span>
+          </Link>
+        ) : null}
+        {canManageNetwork ? (
           <Link className={styles.card} to="/manage">
             <span className={styles.cardIcon} aria-hidden="true">
               🏪

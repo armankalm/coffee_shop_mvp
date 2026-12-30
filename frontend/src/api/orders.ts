@@ -27,6 +27,9 @@ export type OrderDto = {
   /** Made by staff at the counter; the customer cannot cancel it. */
   atCounter?: boolean
   total: number
+  rankPercent?: number | null
+  rankSavings?: number | null
+  rankGift?: string | null
   createdAt: string
   items: OrderItemDto[]
 }
@@ -46,6 +49,7 @@ export type CreateOrderRequest = {
   loyaltyCode?: string
   /** How many coffees to give for free by bonuses. */
   freeCoffees?: number
+  rankDiscount?: import('./ranks').Perk
   items: CreateOrderItemRequest[]
 }
 

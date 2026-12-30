@@ -212,6 +212,12 @@ export function OrderStatusScreen() {
                 <b>{formatMoney(item.price)}</b>
               </div>
             ))}
+            {order.rankSavings ? (
+              <div className={styles.orderItem}>
+                <span>{order.rankGift ? 'В подарок × 1 · ' + order.rankGift : 'Скидка за уровень · ' + order.rankPercent + '%'}</span>
+                <b>−{formatMoney(order.rankSavings)}</b>
+              </div>
+            ) : null}
             <div className={styles.orderItem}>
               <span>Итого</span>
               <b>{formatMoney(order.total)}</b>

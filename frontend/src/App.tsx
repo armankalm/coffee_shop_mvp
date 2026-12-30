@@ -5,6 +5,7 @@ import { RequireRole } from './auth/RequireRole'
 import { KITCHEN_BOARD_PERMISSION, NETWORK_MANAGE_PERMISSION, PRODUCTS_MANAGE_PERMISSION } from './auth/permissions'
 import { ManagerBranding } from './branding/BrandingPanel'
 import { AppLayout } from './layout/AppLayout'
+import { RankScreen } from './bonus/Rank'
 import { KitchenLayout } from './layout/KitchenLayout'
 import {
   CartScreen,
@@ -37,6 +38,7 @@ function App() {
           <Route path="home" element={<HomeScreen />} />
           <Route path="locations" element={<LocationsScreen />} />
           <Route path="profile" element={<ProfileScreen />} />
+          <Route path="profile/rank" element={<RankScreen />} />
           <Route path="profile/edit" element={<EditProfileScreen />} />
           <Route path="catalog" element={<CatalogScreen />} />
           <Route path="product/:productId" element={<ProductScreen />} />

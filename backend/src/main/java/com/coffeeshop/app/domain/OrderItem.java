@@ -52,6 +52,12 @@ public class OrderItem {
     @Column(name = "free_quantity", nullable = false)
     private int freeQuantity;
 
+    @Column(name = "rank_gift")
+    private String rankGift;
+
+    @Column(name = "gifted_product", nullable = false)
+    private boolean giftedProduct;
+
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 }

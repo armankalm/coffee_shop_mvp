@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import type { OrderDto } from '../api/orders'
 import { getUserOrders } from '../api/orders'
 import type { ProductDto } from '../api/products'
 import { getProducts } from '../api/products'
+import { getShopById, type CoffeeShopDto } from '../api/shops'
 import type { UserDto } from '../api/user'
 import { getCurrentUser } from '../api/user'
 import { BrandHeader, Contacts } from '../branding/BrandHeader'
 import { BonusCard } from '../bonus/BonusCard'
+import { RankCard } from '../bonus/Rank'
 import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { useFavorites } from '../favorites/FavoritesContext'
@@ -16,6 +18,7 @@ import { formatMoney, formatTime } from '../format'
 import { useQuickAdd } from '../menu/useQuickAdd'
 import { useRepeatOrder } from '../menu/useRepeatOrder'
 import { useShop } from '../shop/ShopContext'
+import { isShopOpen, shopStatusLabel } from '../shop/shopStatus'
 import { MenuRow } from './CatalogScreen'
 import { ShopLine } from './ShopLine'
 import styles from './Cream.module.css'
@@ -49,9 +52,83 @@ function relativeDay(value: string) {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }
 
+function FavoriteShopSheet({ product, onClose }: { product: ProductDto; onClose: () => void }) {
+  const { selectShop } = useShop()
+  const navigate = useNavigate()
+  const sheet = useRef<HTMLDivElement>(null)
+  const [shop, setShop] = useState<CoffeeShopDto | null>()
+
+  useEffect(() => {
+    if (product.shopId == null) return
+    const trigger = document.activeElement
+    sheet.current?.focus()
+    let cancelled = false
+    getShopById(product.shopId)
+      .then((result) => { if (!cancelled) setShop(result) })
+      .catch(() => { if (!cancelled) setShop(null) })
+    return () => {
+      cancelled = true
+      if (trigger instanceof HTMLElement) trigger.focus()
+    }
+  }, [product.shopId])
+
+  return (
+    <>
+      <div className={styles.dim} onClick={onClose} aria-hidden="true" />
+      <div className={styles.sheet} ref={sheet} role="dialog" aria-modal="true" aria-labelledby="favorite-shop-title"
+        tabIndex={-1} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}>
+        <div className={styles.grab} aria-hidden="true" />
+        <h2 className={styles.sheetTitle} id="favorite-shop-title">
+          {shop ? `${product.name} из кофейни «${shop.name}»` : product.name}
+        </h2>
+        {shop ? (
+          <>
+            <div className={styles.optRow}>
+              <Icon name="pin" />
+              <span>{shop.city.name}, {shop.address}<small>{shopStatusLabel(shop)}</small></span>
+            </div>
+            <p>{!product.available ? 'Сейчас товар закончился.' : isShopOpen(shop)
+              ? 'Хотите заказать оттуда?' : 'Сейчас кофейня закрыта.'}</p>
+          </>
+        ) : (
+          <p role="status">{shop === null ? 'Не удалось загрузить кофейню. Попробуйте ещё раз.' : 'Загружаем кофейню…'}</p>
+        )}
+        <div className={styles.sheetActions}>
+          {shop && (
+            <button className={`${styles.btn} ${styles.btnPrimary} ${styles.btnBlock}`} type="button"
+              onClick={() => {
+                selectShop(shop)
+                navigate(`/product/${product.id}`)
+              }}>
+              {product.available && isShopOpen(shop) ? 'Да, перейти к заказу' : 'Посмотреть товар'}
+            </button>
+          )}
+          <button className={`${styles.btn} ${styles.btnGhost}`} type="button" onClick={onClose}>Отмена</button>
+        </div>
+      </div>
+    </>
+  )
+}
+
 function FavoriteTile({ product, otherShop }: { product: ProductDto; otherShop: boolean }) {
   const { add } = useQuickAdd()
-  const orderable = product.available && !otherShop
+  const [showShop, setShowShop] = useState(false)
+  if (otherShop) return (
+    <>
+      <div className={`${styles.tile} ${styles.unavailable}`}>
+        <div className={styles.photo}>
+          <ProductPhoto name={product.name} imagePath={product.imagePath} width={132} className={styles.heroPhoto} />
+        </div>
+        <span className={`${styles.soldOut} ${styles.soldOutCorner}`}>Из другой кофейни</span>
+        <h3>{product.name}</h3>
+        <span>{formatMoney(product.basePrice)}</span>
+        <button type="button" className={styles.tileTrigger} aria-haspopup="dialog"
+          aria-label={`${product.name} из другой кофейни`} onClick={() => setShowShop(true)} />
+      </div>
+      {showShop && <FavoriteShopSheet product={product} onClose={() => setShowShop(false)} />}
+    </>
+  )
+  const orderable = product.available
   return (
     <div className={`${styles.tile} ${orderable ? '' : styles.unavailable}`}>
       <div className={styles.photo}>
@@ -65,7 +142,7 @@ function FavoriteTile({ product, otherShop }: { product: ProductDto; otherShop: 
         ) : null}
       </div>
       {orderable ? null : (
-        <span className={`${styles.soldOut} ${styles.soldOutCorner}`}>{otherShop ? 'Из другой кофейни' : 'Закончилось'}</span>
+        <span className={`${styles.soldOut} ${styles.soldOutCorner}`}>Закончилось</span>
       )}
       <Link to={`/product/${product.id}`} className={styles.tileLink} tabIndex={-1}>
         <h3>{product.name}</h3>
@@ -174,6 +251,8 @@ export function HomeScreen() {
           Открыть меню <Icon name="right" size={18} />
         </Link>
       </div>
+
+      <RankCard refreshKey={activeOrder ? `${activeOrder.id}:${activeOrder.status}` : ''} />
 
       {!data ? (
         <SkeletonStatus label="Загружаем…">

@@ -10,6 +10,7 @@ import { getCurrentUser } from '../api/user'
 import { useAuth } from '../auth/AuthContext'
 import { KITCHEN_BOARD_PERMISSION, hasPermission, staffRoleTitle } from '../auth/permissions'
 import { BonusCard } from '../bonus/BonusCard'
+import { RankCard } from '../bonus/Rank'
 import { Icon, OrderProgress, SkeletonRows } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { formatMoney } from '../format'
@@ -141,6 +142,7 @@ export function ProfileScreen() {
             <Icon name="edit" size={18} className={styles.chevron} />
           </Link>
 
+          <RankCard refreshKey={String(hasActiveOrders)} />
           <BonusCard refreshKey={String(hasActiveOrders)} />
 
           {isStaff ? (

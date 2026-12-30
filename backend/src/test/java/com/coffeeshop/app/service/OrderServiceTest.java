@@ -44,6 +44,7 @@ class OrderServiceTest {
     @Mock private OrderDailyCounterRepository orderDailyCounterRepository;
 
     @Mock private LoyaltyService loyaltyService;
+    @Mock private RankService ranks;
 
     private OrderService orderService;
 
@@ -82,7 +83,7 @@ class OrderServiceTest {
 
         orderService = new OrderService(orderRepository, userRepository, coffeeShopRepository,
                 productRepository, toppingRepository, toppingService, eventPublisher,
-                refOrderStatusRepository, orderDailyCounterRepository, loyaltyService, "Asia/Almaty");
+                refOrderStatusRepository, orderDailyCounterRepository, loyaltyService, ranks, "Asia/Almaty");
     }
 
     @Test

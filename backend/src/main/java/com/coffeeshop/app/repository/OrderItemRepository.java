@@ -53,8 +53,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
     /** Coffees on the customer's bonus card, over all shops and networks. */
     @Query("SELECT new com.coffeeshop.app.dto.loyalty.LoyaltyTotals(" +
-           "COALESCE(SUM(CASE WHEN os.code = 'COMPLETED' THEN i.quantity - i.freeQuantity ELSE 0 END), 0), " +
-           "COALESCE(SUM(CASE WHEN os.code <> 'COMPLETED' THEN i.quantity - i.freeQuantity ELSE 0 END), 0), " +
+           "COALESCE(SUM(CASE WHEN os.code = 'COMPLETED' THEN i.quantity - i.freeQuantity - (CASE WHEN i.giftedProduct=true THEN 1 ELSE 0 END) ELSE 0 END), 0), " +
+           "COALESCE(SUM(CASE WHEN os.code <> 'COMPLETED' THEN i.quantity - i.freeQuantity - (CASE WHEN i.giftedProduct=true THEN 1 ELSE 0 END) ELSE 0 END), 0), " +
            "COALESCE(SUM(i.freeQuantity), 0)) " +
            "FROM OrderItem i JOIN i.order o JOIN o.status os JOIN i.status st " +
            "WHERE o.user.id = :userId AND i.bonusCoffee = true " +

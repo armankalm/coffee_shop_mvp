@@ -1,6 +1,7 @@
 package com.coffeeshop.app.dto.order;
 
 import jakarta.validation.Valid;
+import com.coffeeshop.app.service.RankService.Perk;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -31,6 +32,12 @@ public class CreateOrderRequest {
     /** How many coffees of this order to give for free by bonuses. */
     @Min(0)
     private int freeCoffees;
+
+    @Valid
+    private Perk rankDiscount;
+
+    public Perk getRankDiscount() { return rankDiscount; }
+    public void setRankDiscount(Perk rankDiscount) { this.rankDiscount = rankDiscount; }
 
     public boolean isAtCounter() { return atCounter; }
     public void setAtCounter(boolean atCounter) { this.atCounter = atCounter; }

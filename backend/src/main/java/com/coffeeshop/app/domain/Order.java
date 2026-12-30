@@ -55,9 +55,21 @@ public class Order {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal total;
 
+    @Column(name = "rank_percent")
+    private Integer rankPercent;
+
+    @Column(name = "rank_savings", precision = 10, scale = 2)
+    private BigDecimal rankSavings;
+
+    @Column(name = "rank_gift")
+    private String rankGift;
+
     /** Made by staff at the counter; the customer cannot cancel it. */
     @Column(name = "at_counter", nullable = false)
     private boolean atCounter;
+
+    @Column(name = "anonymous_counter", nullable = false)
+    private boolean anonymousCounter;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

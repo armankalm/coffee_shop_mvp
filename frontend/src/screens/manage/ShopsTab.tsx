@@ -6,6 +6,7 @@ import { getPosition, parsePoint } from '../../shop/geo'
 import common from '../staff/StaffProducts.module.css'
 import styles from './Manage.module.css'
 import { useAction } from './useAction'
+import { RankSettings } from './RankSettings'
 
 const STATUSES = [
   { code: 'OPEN', title: 'Открыта' },
@@ -75,7 +76,10 @@ export function ShopsTab({ shops, companies, isSuper, onChanged }: Props) {
               ) : null}
             </button>
             {openId === shop.id ? (
-              <ShopForm cities={cities} companies={companies} isSuper={isSuper} onSaved={handleSaved} shop={shop} />
+              <>
+                <RankSettings shopId={shop.id} />
+                <ShopForm cities={cities} companies={companies} isSuper={isSuper} onSaved={handleSaved} shop={shop} />
+              </>
             ) : null}
           </li>
         ))}

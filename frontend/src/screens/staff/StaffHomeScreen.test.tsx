@@ -71,6 +71,7 @@ describe('StaffHomeScreen', () => {
 
     localStorage.setItem('drinkit.auth', JSON.stringify({ ...session, role: 'BARISTA' }))
     expect(render()).toContain('>Стоп-лист<')
+    expect(render()).not.toContain('Рейтинг и привилегии')
 
     localStorage.removeItem('drinkit.auth')
   })
@@ -88,6 +89,7 @@ describe('StaffHomeScreen', () => {
     expect(markup).toContain('href="/locations"')
     expect(markup).toContain('Клиентский вид')
     expect(markup).toContain('Администратор')
+    expect(markup).toContain('href="/manage?tab=ranks&amp;shop=5"')
     localStorage.removeItem('drinkit.auth')
   })
 

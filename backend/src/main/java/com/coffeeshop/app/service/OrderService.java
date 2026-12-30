@@ -39,6 +39,7 @@ public class OrderService {
     private final RefOrderStatusRepository refOrderStatusRepository;
     private final OrderDailyCounterRepository orderDailyCounterRepository;
     private final LoyaltyService loyaltyService;
+    private final RankService ranks;
     private final ZoneId businessZone;
 
     public OrderService(OrderRepository orderRepository,
@@ -51,6 +52,7 @@ public class OrderService {
                         RefOrderStatusRepository refOrderStatusRepository,
                         OrderDailyCounterRepository orderDailyCounterRepository,
                         LoyaltyService loyaltyService,
+                        RankService ranks,
                         @Value("${app.order.timezone:Asia/Almaty}") String businessZoneId) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
@@ -62,6 +64,7 @@ public class OrderService {
         this.refOrderStatusRepository = refOrderStatusRepository;
         this.orderDailyCounterRepository = orderDailyCounterRepository;
         this.loyaltyService = loyaltyService;
+        this.ranks = ranks;
         this.businessZone = ZoneId.of(businessZoneId);
     }
 
@@ -115,6 +118,7 @@ public class OrderService {
                 .dailyNumber(dailyNumber)
                 .orderDate(orderDate)
                 .atCounter(request.isAtCounter())
+                .anonymousCounter(!earnsBonuses)
                 .total(BigDecimal.ZERO)
                 .build();
 
@@ -183,7 +187,10 @@ public class OrderService {
             loyaltyService.applyFreeCoffees(order, request.getFreeCoffees());
         }
         order.setTotal(order.getItems().stream().map(OrderItem::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add));
+        RankService.Perk choice = request.getRankDiscount();
+        String period = choice == null ? null : ranks.applyDiscount(order, choice);
         Order saved = orderRepository.save(order);
+        if (choice != null) ranks.recordDiscount(saved, choice, period);
         eventPublisher.publishEvent(new NewOrderEvent(this, saved.getId()));
         // Notify the shop's live pickup board and any customer tracking this order.
         // Covers both POS (/staff/pos) and customer-placed orders — the path is shared.

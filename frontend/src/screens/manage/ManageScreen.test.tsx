@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as manageApi from '../../api/manage'
+import * as ranks from '../../api/ranks'
 import * as shopsApi from '../../api/shops'
 import * as auth from '../../auth/AuthContext'
 import { cleanupDocument, clickElement, findButton, renderIntoDocument, typeInto, waitFor } from '../../testUtils/dom'
@@ -41,12 +42,12 @@ async function clickButton(text: string) {
 
 const field = (label: string) => document.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)
 
-async function renderAs(role: string) {
+async function renderAs(role: string, url = '/manage') {
   vi.spyOn(auth, 'useAuth').mockReturnValue({
     session: { email: 'me@t.kz', role, accessToken: 'a', refreshToken: 'r' },
   } as unknown as ReturnType<typeof auth.useAuth>)
   await renderIntoDocument(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <ManageScreen />
     </MemoryRouter>,
   )
@@ -63,6 +64,19 @@ describe('ManageScreen', () => {
   afterEach(async () => {
     await cleanupDocument()
     vi.restoreAllMocks()
+  })
+
+  it.each(['ADMIN', 'SUPER_ADMIN'])('opens the selected shop privileges directly for %s', async role => {
+    const load = vi.spyOn(ranks, 'getSettings').mockResolvedValue({
+      tiers: [], reviews: [], program: { enabled: true, includePast: false, idleDays: 30, dropSteps: 1, perks: [] },
+    })
+    await renderAs(role, '/manage?tab=ranks&shop=11')
+    expect(findButton('Рейтинг и привилегии').getAttribute('aria-pressed')).toBe('true')
+    expect(load).toHaveBeenCalledWith(11)
+    expect(findButton('Сохранить привилегии').closest('details')).toBeNull()
+    await clickButton('Кофейни')
+    await clickButton('Рейтинг и привилегии')
+    expect(load).toHaveBeenLastCalledWith(11)
   })
 
   it('network admin edits shop access but gets no blocking or passwords', async () => {

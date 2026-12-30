@@ -8,6 +8,7 @@ import styles from './Cream.module.css'
 type Props = {
   groups: ToppingGroup[]
   selected: number[]
+  giftIds?: number[]
   onToggle: (id: number) => void
   onClear: () => void
   hint: string | null
@@ -17,7 +18,7 @@ const labels: Record<string, string> = {
   MILK: 'Молоко', SYRUP: 'Сиропы', TOPPING: 'Топинги', EXTRAS: 'Ещё',
 }
 
-export function ToppingPicker({ groups, selected, onToggle, onClear, hint }: Props) {
+export function ToppingPicker({ groups, selected, giftIds, onToggle, onClear, hint }: Props) {
   const picker = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const group = groups[active] ?? groups[0]
@@ -68,6 +69,7 @@ export function ToppingPicker({ groups, selected, onToggle, onClear, hint }: Pro
               {photo ? <img src={photo} alt="" /> : <Icon name="cup" size={36} />}
               <span>{topping.name}</span>
               <small>{stopped ? 'Закончилось' : topping.price ? '+' + formatMoney(topping.price) : 'Бесплатно'}</small>
+              {giftIds?.includes(topping.id) && <small>Есть подарок</small>}
               {stopped ? null : <i key={String(checked)}><Icon name={checked ? 'check' : 'plus'} size={15} /></i>}
             </button>
           )

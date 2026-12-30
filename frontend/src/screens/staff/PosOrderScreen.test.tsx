@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'react'
 
 import type { ProductDto } from '../../api/products'
 import type { CoffeeShopDto } from '../../api/shops'
@@ -19,7 +20,10 @@ const mockApi = vi.hoisted(() => ({
   getProducts: vi.fn(),
   createOrder: vi.fn(),
   scanBonusCard: vi.fn(),
+  guestPerks: vi.fn().mockResolvedValue([]),
 }))
+
+vi.mock('../../api/ranks', () => ({ guestPerks: mockApi.guestPerks }))
 
 vi.mock('../../api/loyalty', () => ({
   COFFEE_CATEGORY: 'COFFEE',
@@ -116,6 +120,53 @@ describe('PosOrderScreen', () => {
       atCounter: true,
       items: [{ productId: 11, toppingIds: [], quantity: 2 }],
     })
+  })
+
+  it('adds a gift topping to just one cup and redeems it through the order', async () => {
+    const perk = { tier: 2, title: 'Сироп', monthly: false, giftKind: 'TOPPING', giftId: 9 }
+    mockApi.guestPerks.mockResolvedValueOnce([perk])
+    mockApi.scanBonusCard.mockResolvedValue({ customerName: 'Айгерим', goal: 7, progress: 2, rewards: 0 })
+    mockApi.getProducts.mockResolvedValueOnce([{ ...products[0], availableToppings: [{ id: 9, price: 150, name: 'Сироп' }] }])
+    const { container } = await renderIntoDocument(<PosOrderScreen />)
+    await typeInto(container.querySelector<HTMLInputElement>('[aria-label="Номер бонусной карты"]')!, '0123456789')
+    await clickElement(findButton('Найти'))
+    await clickElement(container.querySelector('[aria-label="Добавить Латте"]')!)
+    await clickElement(container.querySelector('[aria-label="Добавить Латте"]')!)
+    expect(container.textContent).not.toContain('Выдать · Сироп')
+    const selects = container.querySelectorAll<HTMLSelectElement>('[aria-label="Подарки за уровень"] select')
+    for (const [index, value] of ['11:9', '2'].entries()) {
+      await act(async () => {
+        selects[index]!.value = value
+        selects[index]!.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+    }
+    expect(container.querySelector('footer')!.textContent!.replace(/\s/g, '')).toContain('3000₸')
+    await clickElement(findButton('Создать заказ'))
+    expect(mockApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({
+      rankDiscount: perk,
+      items: [{ productId: 11, quantity: 1, toppingIds: [9] }, { productId: 11, quantity: 1, toppingIds: [] }],
+    }))
+  })
+
+  it('applies a guest discount only to the remainder after free coffee', async () => {
+    const perk = { tier: 2, title: 'Скидка 10%', monthly: false, discountPercent: 10 }
+    mockApi.guestPerks.mockResolvedValueOnce([perk])
+    mockApi.scanBonusCard.mockResolvedValue({ customerName: 'Айгерим', goal: 7, progress: 2, rewards: 1 })
+    const { container } = await renderIntoDocument(<PosOrderScreen />)
+    await typeInto(container.querySelector<HTMLInputElement>('[aria-label="Номер бонусной карты"]')!, '0123456789')
+    await clickElement(findButton('Найти'))
+    await clickElement(container.querySelector('[aria-label="Добавить Круассан"]')!)
+    await clickElement(container.querySelector('[aria-label="Добавить Латте"]')!)
+    await clickElement(container.querySelector('[aria-label="Добавить Латте"]')!)
+    await clickElement(container.querySelector('[aria-label="Больше бесплатных"]')!)
+    const select = container.querySelector<HTMLSelectElement>('[aria-label="Подарки за уровень"] select')!
+    await act(async () => {
+      select.value = '2'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(container.querySelector('footer')!.textContent!.replace(/\s/g, '')).toContain('2160₸')
+    await clickElement(findButton('Создать заказ'))
+    expect(mockApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({ rankDiscount: perk, freeCoffees: 1 }))
   })
 
   it('attaches a guest card and gives a coffee for free', async () => {

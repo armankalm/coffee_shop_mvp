@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ApiError } from '../api/client'
 import type { ProductDto } from '../api/products'
 import { getProductById } from '../api/products'
+import { getProgress, type Perk } from '../api/ranks'
 import { useCart } from '../cart/CartContext'
 import { Icon, Skeleton, SkeletonStatus } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
@@ -74,6 +75,17 @@ export function ProductScreen() {
   }, [productId])
 
   const product = state.status === 'ready' && state.productId === productId ? state.product : null
+  const [rewards, setRewards] = useState<{ shop: number; gifts: Perk[] }>()
+  const shopId = shop?.id
+  useEffect(() => {
+    if (!shopId) return
+    let current = true
+    getProgress(shopId).then(data => {
+      if (current) setRewards({ shop: shopId, gifts: data.local?.offers
+        .filter(o => o.state === 'READY' && o.perk.giftKind).map(o => o.perk) ?? [] })
+    }).catch(() => undefined)
+    return () => { current = false }
+  }, [shopId])
 
   const validSelectedIds = useMemo(() => {
     if (!product) return []
@@ -132,6 +144,11 @@ export function ProductScreen() {
   const favorite = isFavorite(product.id)
   const otherShop = shop != null && product.shopId != null && product.shopId !== shop.id
   const orderable = product.available && !otherShop
+  const gifts = orderable && rewards?.shop === shopId ? rewards?.gifts ?? [] : []
+  const giftToppings = product.availableToppings.filter(t => t.available !== false && t.price > 0 &&
+    gifts.some(p => p.giftKind === 'ANY_TOPPING' || (p.giftKind === 'TOPPING' && p.giftId === t.id)))
+  const selectedGift = giftToppings.filter(t => validSelectedIds.includes(t.id)).sort((a,b) => b.price - a.price)[0]
+  const productGift = gifts.some(p => p.giftKind === 'PRODUCT' && p.giftId === product.id)
 
   function handleToggle(toppingId: number) {
     if (!product) return
@@ -202,16 +219,21 @@ export function ProductScreen() {
           ) : null}
         </p>
         {product.description ? <p className={styles.productDesc}>{product.description}</p> : null}
+        {productGift && <p className={styles.freeNote}>Можно получить одну порцию в подарок. Выберите награду в корзине. Добавки оплачиваются отдельно.</p>}
 
         <ToppingPicker
           key={product.id}
           groups={groups}
           selected={validSelectedIds}
+          giftIds={giftToppings.map(t => t.id)}
           onToggle={handleToggle}
           onClear={() => setSelection({ productId, ids: [], hint: null })}
           hint={hint}
         />
 
+        {selectedGift && <p className={styles.freeNote}>
+          {selectedGift.name} · −{formatMoney(selectedGift.price)} за одну добавку при выборе награды в корзине.
+        </p>}
         <div className={styles.buyBar}>
           {!editingLine && orderable ? (
             <div className={`${styles.qty} ${styles.qtySoft}`} role="group" aria-label="Количество">

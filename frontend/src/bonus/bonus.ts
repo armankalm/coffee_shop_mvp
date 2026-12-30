@@ -1,5 +1,10 @@
 type PricedLine = { unitPrice: number; quantity: number }
 
+/** Match the server's HALF_UP rounding after subtracting free coffees. */
+export function rankSavings(subtotal: number, perk?: { discountPercent?: number | null }) {
+  return Math.round(Math.round(subtotal * 100) * (perk?.discountPercent ?? 0) / 100) / 100
+}
+
 export function countCoffees(coffees: PricedLine[]) {
   return coffees.reduce((sum, line) => sum + line.quantity, 0)
 }

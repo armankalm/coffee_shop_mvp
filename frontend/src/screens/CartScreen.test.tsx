@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { MemoryRouter } from 'react-router-dom'
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CartProvider } from '../cart/CartContext'
@@ -13,6 +14,8 @@ const mockOrdersApi = vi.hoisted(() => ({
 }))
 
 vi.mock('../api/orders', () => mockOrdersApi)
+const ranks = vi.hoisted(() => ({ getProgress: vi.fn() }))
+vi.mock('../api/ranks', () => ranks)
 
 const mockShopsApi = vi.hoisted(() => ({ getShopById: vi.fn() }))
 vi.mock('../api/shops', () => mockShopsApi)
@@ -36,6 +39,7 @@ describe('CartScreen', () => {
   beforeEach(() => {
     localStorage.clear()
     mockBonus.rewards = 0
+    ranks.getProgress.mockResolvedValue({ local: null })
     mockProducts.menu = [10]
     mockProducts.stopped = []
     mockProducts.byId = {}
@@ -87,6 +91,25 @@ describe('CartScreen', () => {
 
   afterEach(async () => {
     await cleanupDocument()
+  })
+
+  it('applies the selected shop discount only after choosing it', async () => {
+    const perk = { tier: 3, title: 'Скидка 7%', monthly: true, discountPercent: 7 }
+    ranks.getProgress.mockResolvedValue({ local: { offers: [{ perk, state: 'READY' }] } })
+    const { container } = await renderIntoDocument(
+      <MemoryRouter><ShopProvider><CartProvider><CartScreen /></CartProvider></ShopProvider></MemoryRouter>,
+    )
+    const select = container.querySelector('select')!
+    expect(select.value).toBe('')
+    await act(async () => {
+      select.value = '3'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await clickElement(findButton('Оформить заказ'))
+    expect(container.querySelector('[role="dialog"]')?.textContent).toContain('−182 ₸')
+    expect(findButton('Подтвердить заказ').textContent?.replace(/\s/g, '')).toContain('2418₸')
+    await clickElement(findButton('Подтвердить заказ'))
+    expect(mockOrdersApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({ rankDiscount: perk }))
   })
 
   it('renders and submits only the selected shop cart lines', async () => {

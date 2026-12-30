@@ -58,6 +58,14 @@ public class ReceiptFormatter {
         appendDivider(sb);
 
         // Total
+        if (order.getRankGift() != null) {
+            sb.append(String.format("%-28s%14.2f%n", truncate("GIFT x1 " + order.getRankGift(), 28),
+                    order.getRankSavings().negate()));
+        }
+        if (order.getRankPercent() != null) {
+            sb.append(String.format("%-28s%14.2f%n", "DISCOUNT " + order.getRankPercent() + "%",
+                    order.getRankSavings().negate()));
+        }
         sb.append(String.format("%-28s%14.2f%n", "TOTAL:", order.getTotal()));
         appendLine(sb);
 
