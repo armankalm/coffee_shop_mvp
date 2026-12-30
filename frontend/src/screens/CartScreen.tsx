@@ -7,6 +7,7 @@ import { createOrder } from '../api/orders'
 import { getProducts, type ProductDto } from '../api/products'
 import { countCoffees, freeCoffeeDiscount } from '../bonus/bonus'
 import { useCart, type CartLine } from '../cart/CartContext'
+import { useUnavailableProducts } from '../cart/useUnavailableProducts'
 import { Icon } from '../components'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { formatMoney, pluralPositions } from '../format'
@@ -32,8 +33,14 @@ export function CartScreen() {
   const [error, setError] = useState<string | null>(null)
 
   const shopLines = shop ? lines.filter((line) => line.shopId === shop.id) : []
-  const itemCount = shopLines.reduce((sum, line) => sum + line.quantity, 0)
-  const fullPrice = shopLines.reduce((sum, line) => sum + lineTotal(line), 0)
+  const { unavailable, recheck } = useUnavailableProducts(
+    shop?.id,
+    shopLines.map((line) => line.productId),
+  )
+  // Stopped products stay visible in the cart but are neither counted nor ordered.
+  const orderLines = shopLines.filter((line) => !unavailable.has(line.productId))
+  const itemCount = orderLines.reduce((sum, line) => sum + line.quantity, 0)
+  const fullPrice = orderLines.reduce((sum, line) => sum + lineTotal(line), 0)
 
   // Free coffees: all that fit are applied until the customer picks another number.
   const [bonus, setBonus] = useState<{ rewards: number; coffeeIds: Set<number> } | null>(null)
@@ -59,7 +66,7 @@ export function CartScreen() {
     }
   }, [shopId, hasLines, bonusReload])
 
-  const coffees = shopLines
+  const coffees = orderLines
     .filter((line) => bonus?.coffeeIds.has(line.productId))
     .map((line) => ({ unitPrice: line.basePrice + line.toppingsPrice, quantity: line.quantity }))
   const maxFree = Math.min(bonus?.rewards ?? 0, countCoffees(coffees))
@@ -80,6 +87,10 @@ export function CartScreen() {
       updateQuantity(line.id, line.quantity - 1)
       return
     }
+    handleRemove(line)
+  }
+
+  function handleRemove(line: CartLine) {
     removeItem(line.id)
     showToast({
       message: `${line.productName} убран из корзины`,
@@ -88,7 +99,7 @@ export function CartScreen() {
   }
 
   async function handleCheckout() {
-    if (!shop || shopLines.length === 0) return
+    if (!shop || orderLines.length === 0) return
 
     setIsSubmitting(true)
     setError(null)
@@ -96,7 +107,7 @@ export function CartScreen() {
     try {
       const order = await createOrder({
         shopId: shop.id,
-        items: shopLines.map((line) => ({
+        items: orderLines.map((line) => ({
           productId: line.productId,
           toppingIds: line.toppingIds,
           quantity: line.quantity,
@@ -108,6 +119,7 @@ export function CartScreen() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось оформить заказ. Попробуйте ещё раз.')
       setBonusReload((value) => value + 1)
+      recheck()
     } finally {
       setIsSubmitting(false)
     }
@@ -145,6 +157,26 @@ export function CartScreen() {
         <div>
           {shopLines.map((line) => {
             const editHref = `/product/${line.productId}?line=${encodeURIComponent(line.id)}`
+            const reason = unavailable.get(line.productId)
+            if (reason) {
+              return (
+                <article className={`${styles.cartLine} ${styles.unavailable}`} key={line.id}>
+                  <ProductPhoto className={styles.photo} imagePath={line.imagePath} alt={line.productName} width={72} />
+                  <div className={styles.cartLineBody}>
+                    <span className={styles.cartLineTitle}>{line.productName}</span>
+                    <p className={styles.cartLineToppings}>{line.toppingsLabel || 'Без добавок'}</p>
+                    <div className={styles.cartLineFooter}>
+                      <b>{reason}</b>
+                      <div className={`${styles.qty} ${styles.qtySoft}`}>
+                        <button type="button" aria-label={`Удалить ${line.productName}`} onClick={() => handleRemove(line)}>
+                          <Icon name="trash" size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              )
+            }
             return (
               <article className={styles.cartLine} key={line.id}>
                 <Link to={editHref} aria-label={`Изменить ${line.productName}`} tabIndex={-1}>
@@ -222,8 +254,9 @@ export function CartScreen() {
           <button
             className={`${styles.btn} ${styles.btnPrimary} ${styles.btnBlock}`}
             type="button"
-            disabled={!shop}
+            disabled={!shop || orderLines.length === 0}
             onClick={() => {
+              recheck()
               setError(null)
               setSheetOpen(true)
             }}
@@ -379,7 +412,7 @@ function CheckoutSheet({
             <span className={styles.muted}>{pluralPositions(itemCount)}</span>
             <b>{formatMoney(total)}</b>
           </div>
-          <button className={styles.cta} type="button" onClick={onConfirm} disabled={isSubmitting || !shopOpen}>
+          <button className={styles.cta} type="button" onClick={onConfirm} disabled={isSubmitting || !shopOpen || itemCount === 0}>
             <span>{isSubmitting ? 'Оформляем…' : shopOpen ? 'Подтвердить заказ' : 'Кофейня закрыта'}</span>
             <span>{formatMoney(total)}</span>
           </button>

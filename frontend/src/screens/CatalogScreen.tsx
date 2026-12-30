@@ -38,7 +38,7 @@ export function MenuRow({ product }: { product: ProductDto }) {
         <span className={styles.itemBody}>
           <span className={styles.itemTitle}>{product.name}</span>
           <span className={styles.itemDesc}>
-            {product.available ? (product.description ?? '') : 'Нет в наличии'}
+            {product.available ? (product.description ?? '') : 'Закончился'}
           </span>
           <span className={styles.itemPrice}>{priceLabel}</span>
         </span>

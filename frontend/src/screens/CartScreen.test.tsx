@@ -22,7 +22,11 @@ vi.mock('../api/loyalty', () => ({
   COFFEE_CATEGORY: 'COFFEE',
   getMyBonusCard: () => Promise.resolve({ code: '1', goal: 7, progress: 0, rewards: mockBonus.rewards, pending: 0 }),
 }))
-vi.mock('../api/products', () => ({ getProducts: () => Promise.resolve([{ id: 10 }]) }))
+const mockProducts = vi.hoisted(() => ({ menu: [10], byId: {} as Record<number, { shopId: number }> }))
+vi.mock('../api/products', () => ({
+  getProducts: () => Promise.resolve(mockProducts.menu.map((id) => ({ id }))),
+  getProductById: (id: number) => (mockProducts.byId[id] ? Promise.resolve(mockProducts.byId[id]) : Promise.reject(new Error('404'))),
+}))
 
 function readStoredCart() {
   return JSON.parse(localStorage.getItem('drinkit.cart') ?? '[]') as Array<{ shopId: number; productId: number }>
@@ -32,6 +36,8 @@ describe('CartScreen', () => {
   beforeEach(() => {
     localStorage.clear()
     mockBonus.rewards = 0
+    mockProducts.menu = [10]
+    mockProducts.byId = {}
     mockShopsApi.getShopById.mockReset()
     mockShopsApi.getShopById.mockRejectedValue(new Error('offline'))
     mockOrdersApi.createOrder.mockReset()
@@ -147,6 +153,57 @@ describe('CartScreen', () => {
     await waitFor(() =>
       expect(mockOrdersApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({ freeCoffees: 1 })),
     )
+  })
+
+  it('greys out stopped and foreign products and orders only the rest', async () => {
+    const [latte] = JSON.parse(localStorage.getItem('drinkit.cart')!) as Array<Record<string, unknown>>
+    localStorage.setItem(
+      'drinkit.cart',
+      JSON.stringify([
+        latte,
+        { ...latte, id: '1:12:', productId: 12, productName: 'Stopped espresso' },
+        { ...latte, id: '1:13:', productId: 13, productName: 'Foreign espresso' },
+      ]),
+    )
+    mockProducts.byId = { 12: { shopId: 1 }, 13: { shopId: 2 } }
+    const { container } = await renderIntoDocument(
+      <MemoryRouter>
+        <ShopProvider>
+          <CartProvider>
+            <CartScreen />
+          </CartProvider>
+        </ShopProvider>
+      </MemoryRouter>,
+    )
+    const line = (name: string) => [...container.querySelectorAll('article')].find((a) => a.textContent?.includes(name))!
+    await waitFor(() => expect(line('Stopped espresso').textContent).toContain('Закончился'))
+    expect(line('Foreign espresso').textContent).toContain('Из другой кофейни')
+    expect(line('Current shop latte').textContent).not.toContain('Закончился')
+    expect(container.querySelector('[data-toast-lift]')!.textContent).toContain('1 позиция')
+
+    await clickElement(findButton('Оформить заказ'))
+    await clickElement(findButton('Подтвердить заказ'))
+    await waitFor(() =>
+      expect(mockOrdersApi.createOrder).toHaveBeenCalledWith({
+        shopId: 1,
+        items: [{ productId: 10, toppingIds: [], quantity: 1 }],
+      }),
+    )
+  })
+
+  it('cannot check out when everything has run out', async () => {
+    mockProducts.menu = []
+    const { container } = await renderIntoDocument(
+      <MemoryRouter>
+        <ShopProvider>
+          <CartProvider>
+            <CartScreen />
+          </CartProvider>
+        </ShopProvider>
+      </MemoryRouter>,
+    )
+    await waitFor(() => expect(container.textContent).toContain('Закончился'))
+    expect((findButton('Оформить заказ') as HTMLButtonElement).disabled).toBe(true)
   })
 
   it('does not let a guest order once the shop has closed', async () => {

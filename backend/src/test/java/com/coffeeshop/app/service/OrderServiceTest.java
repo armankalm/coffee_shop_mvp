@@ -231,7 +231,7 @@ class OrderServiceTest {
     }
 
     @Test
-    void createOrder_productFromWrongShop_throwsIllegalArgument() {
+    void createOrder_productFromWrongShop_isRejectedByName() {
         City otherCity = City.builder().id(2L).name("Astana").active(true).build();
         CoffeeShop otherShop = CoffeeShop.builder().id(2L).company(Company.builder().id(1L).name("Network").build()).name("Other Shop").city(otherCity)
                 .address("456 St").status(openStatus).build();
@@ -251,8 +251,8 @@ class OrderServiceTest {
         when(refOrderStatusRepository.findByCode("NEW")).thenReturn(Optional.of(newStatus));
 
         assertThatThrownBy(() -> orderService.createOrder("test@example.com", request))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("does not belong to the selected shop");
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("«Latte» из другой кофейни");
     }
 
     @Test

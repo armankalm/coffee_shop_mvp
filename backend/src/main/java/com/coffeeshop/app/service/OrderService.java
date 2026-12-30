@@ -128,8 +128,8 @@ public class OrderService {
             }
 
             if (!product.getCoffeeShop().getId().equals(shop.getId())) {
-                throw new IllegalArgumentException(
-                        "Product '" + product.getName() + "' does not belong to the selected shop");
+                throw new ApiException(HttpStatus.CONFLICT,
+                        "«" + product.getName() + "» из другой кофейни. Уберите его из заказа.");
             }
 
             Set<Long> toppingIds = itemRequest.getToppingIds() != null ? itemRequest.getToppingIds() : new HashSet<>();

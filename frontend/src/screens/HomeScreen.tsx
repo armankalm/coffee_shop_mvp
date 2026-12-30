@@ -132,7 +132,10 @@ export function HomeScreen() {
       .filter((order) => order.status === 'COMPLETED' && order.shopId === shop.id)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null
   const images = new Map((data?.products ?? []).map((product) => [product.id, product.imagePath]))
-  const favorites = favoriteProducts.filter((product) => product.available)
+  const favorites = favoriteProducts.filter(
+    // Favorites of all shops come together; another shop's product cannot be ordered here.
+    (product) => product.available && (product.shopId == null || product.shopId === shop.id),
+  )
   const popular = (data?.products ?? []).filter((product) => product.available).slice(0, 4)
   const categories = new Map<string, ProductDto>()
   for (const product of data?.products ?? []) {

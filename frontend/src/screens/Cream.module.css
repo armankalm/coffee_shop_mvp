@@ -1756,6 +1756,8 @@ li[data-current='true'] .dot {
 }
 .cartLineTitle { display: flex; align-items: center; gap: 6px; }
 .cartLineTitle svg { color: var(--accent-text, var(--accent)); flex: none; }
+.cartLine.unavailable { background: var(--surface-2); }
+.cartLine.unavailable :is(.cartLineTitle, .cartLineFooter b) { color: var(--text-muted); }
 .cartLineToppings { line-height: 1.45; }
 .cartLineFooter { flex-wrap: wrap; gap: 6px; }
 .cartLineFooter .qty { height: 44px; }

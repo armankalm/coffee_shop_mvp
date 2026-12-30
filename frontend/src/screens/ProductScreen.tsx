@@ -130,6 +130,8 @@ export function ProductScreen() {
   const unitPrice = product.basePrice + toppingsPrice
   const totalPrice = unitPrice * (editingLine ? editingLine.quantity : count)
   const favorite = isFavorite(product.id)
+  const otherShop = shop != null && product.shopId != null && product.shopId !== shop.id
+  const orderable = product.available && !otherShop
 
   function handleToggle(toppingId: number) {
     if (!product) return
@@ -143,7 +145,7 @@ export function ProductScreen() {
   }
 
   function handleAddToCart() {
-    if (!product || !product.available) return
+    if (!product || !orderable) return
     if (editingLine) {
       replaceItem(editingLine.id, product, validSelectedIds)
       navigate('/cart')
@@ -195,7 +197,7 @@ export function ProductScreen() {
           {!product.available ? (
             <>
               <span aria-hidden="true">·</span>
-              <span>Нет в наличии</span>
+              <span>Закончился</span>
             </>
           ) : null}
         </p>
@@ -211,7 +213,7 @@ export function ProductScreen() {
         />
 
         <div className={styles.buyBar}>
-          {!editingLine && product.available ? (
+          {!editingLine && orderable ? (
             <div className={`${styles.qty} ${styles.qtySoft}`} role="group" aria-label="Количество">
               <button
                 type="button"
@@ -232,9 +234,9 @@ export function ProductScreen() {
             className={`${styles.btn} ${styles.btnPrimary}`}
             onClick={handleAddToCart}
             type="button"
-            disabled={!product.available}
+            disabled={!orderable}
           >
-            {!product.available ? 'Нет в наличии' : editingLine ? 'Сохранить' : 'В корзину'}
+            {!product.available ? 'Закончился' : otherShop ? 'Из другой кофейни' : editingLine ? 'Сохранить' : 'В корзину'}
             <b key={totalPrice} aria-live="polite">{formatMoney(totalPrice)}</b>
           </button>
         </div>
