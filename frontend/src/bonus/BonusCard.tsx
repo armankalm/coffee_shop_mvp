@@ -70,6 +70,34 @@ export function BonusCard({ refreshKey }: { refreshKey?: string }) {
   )
 }
 
+/** Only the QR code, for pages that already show the guest's progress. */
+export function QrButton() {
+  const [card, setCard] = useState<BonusCardDto | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function open() {
+    setBusy(true)
+    setFailed(false)
+    try {
+      setCard(await getMyBonusCard())
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <button className={`${screen.btn} ${screen.btnSecondary}`} type="button" disabled={busy} onClick={() => void open()}>
+        <Icon name="qr" size={20} /> {failed ? 'QR не загрузился. Повторить' : 'Показать QR на кассе'}
+      </button>
+      {card ? <QrSheet card={card} onClose={() => setCard(null)} /> : null}
+    </>
+  )
+}
+
 function QrSheet({ card, onClose }: { card: BonusCardDto; onClose: () => void }) {
   const sheetRef = useRef<HTMLDivElement>(null)
 

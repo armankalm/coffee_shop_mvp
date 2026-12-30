@@ -112,6 +112,20 @@ describe('CartScreen', () => {
     expect(mockOrdersApi.createOrder).toHaveBeenCalledWith(expect.objectContaining({ rankDiscount: perk }))
   })
 
+  it('applies the reward picked on the rank page and forgets it after the order', async () => {
+    const perk = { tier: 3, title: 'Скидка 7%', monthly: true, discountPercent: 7 }
+    ranks.getProgress.mockResolvedValue({ local: { offers: [{ perk, state: 'READY' }] } })
+    sessionStorage.setItem('coffee.reward.1', '3')
+    const { container } = await renderIntoDocument(
+      <MemoryRouter><ShopProvider><CartProvider><CartScreen /></CartProvider></ShopProvider></MemoryRouter>,
+    )
+    expect(container.querySelector('select')!.value).toBe('3')
+    await clickElement(findButton('Оформить заказ'))
+    await clickElement(findButton('Подтвердить заказ'))
+    expect(mockOrdersApi.createOrder).toHaveBeenLastCalledWith(expect.objectContaining({ rankDiscount: perk }))
+    expect(sessionStorage.getItem('coffee.reward.1')).toBeNull()
+  })
+
   it('renders and submits only the selected shop cart lines', async () => {
     const { container } = await renderIntoDocument(
       <MemoryRouter>

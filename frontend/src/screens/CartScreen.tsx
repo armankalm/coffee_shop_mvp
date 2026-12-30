@@ -8,6 +8,7 @@ import { getProducts, type ProductDto } from '../api/products'
 import { countCoffees, freeCoffeeDiscount } from '../bonus/bonus'
 import { paidLines, rewardValue, samePerk } from '../bonus/menuGift'
 import { DiscountPicker } from '../bonus/DiscountPicker'
+import { pickedReward, savePickedReward } from '../bonus/pickedReward'
 import { getProgress, type Perk } from '../api/ranks'
 import { useCart, type CartLine } from '../cart/CartContext'
 import { useUnavailableProducts } from '../cart/useUnavailableProducts'
@@ -60,7 +61,10 @@ export function CartScreen() {
       if (!current) return
       const perks = data.local?.offers.filter(o => o.state === 'READY' && (o.perk.discountPercent || o.perk.giftKind)).map(o => o.perk) ?? []
       const menu = perks.some(p => p.giftKind) ? await getProducts(shopId) : []
-      if (current) setOffers({ shopId, perks, menu })
+      if (!current) return
+      setOffers({ shopId, perks, menu })
+      const picked = perks.find(p => p.tier === pickedReward(shopId))
+      if (picked) setChosen({ shopId, perk: picked })
     }).catch(() => { if (current) setOffers(undefined) })
     return () => { current = false }
   }, [shopId, hasLines, bonusReload])
@@ -139,6 +143,7 @@ export function CartScreen() {
         ...(freeCoffees > 0 ? { freeCoffees } : {}),
         ...(rankDiscount ? { rankDiscount } : {}),
       })
+      if (rankDiscount) savePickedReward(shop.id)
       clearShop(shop.id)
       navigate(`/order/${order.id}`)
     } catch (err) {
@@ -241,7 +246,10 @@ export function CartScreen() {
           </Link>
           {shop && <Pairings key={shop.id} shopId={shop.id} lines={shopLines} />}
           <DiscountPicker subtotal={subtotal} perks={perks} choice={rankDiscount} lines={paid} menu={menu}
-            onChange={perk => setChosen(perk && shopId ? { shopId, perk } : undefined)} />
+            onChange={perk => {
+              if (shopId) savePickedReward(shopId, perk?.tier)
+              setChosen(perk && shopId ? { shopId, perk } : undefined)
+            }} />
           {maxFree > 0 ? (
             <div className={styles.bonusRow}>
               <span>

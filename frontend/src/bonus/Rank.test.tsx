@@ -1,22 +1,25 @@
 // @vitest-environment jsdom
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { act } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanupDocument, clickElement, findButton, renderIntoDocument, typeInto, waitFor } from '../testUtils/dom'
 import { RankSettings } from '../screens/manage/RankSettings'
 import { GuestPerks } from '../screens/staff/GuestPerks'
-import { RankScreen } from './Rank'
+import { CartProvider } from '../cart/CartContext'
+import { pickedReward } from './pickedReward'
+import { RankCard, RankScreen } from './Rank'
 
 const api = vi.hoisted(() => ({
   getSettings: vi.fn(), saveSettings: vi.fn(), getProgress: vi.fn(), guestPerks: vi.fn(),
 }))
 vi.mock('../api/ranks', () => api)
 vi.mock('../api/products', () => ({
+  getProductById: () => Promise.resolve({ id: 1, name: 'Латте', imagePath: null }),
   getProducts: () => Promise.resolve([{ id: 1, name: 'Латте', category: 'COFFEE', basePrice: 800,
     availableToppings: [{ id: 8, name: 'Ванильный сироп', price: 150 }] }]),
 }))
 vi.mock('../shop/ShopContext', () => ({ useShop: () => ({ shop: { id: 7, name: 'Зебра' } }) }))
-vi.mock('./BonusCard', () => ({ BonusCard: () => <p>Мой QR</p> }))
+vi.mock('./BonusCard', () => ({ QrButton: () => <p>Мой QR</p> }))
 const tiers = [{ name: 'Зёрнышко', threshold: 0 }, { name: 'Любитель кофе', threshold: 100 }]
 const perk = { tier: 2, monthly: true, title: 'Круассан' }
 
@@ -24,6 +27,7 @@ describe('coffee ranks', () => {
   afterEach(async () => {
     await cleanupDocument()
     localStorage.clear()
+    sessionStorage.clear()
     vi.restoreAllMocks()
   })
 
@@ -32,12 +36,62 @@ describe('coffee ranks', () => {
       userId: 2, tier: 2, tiers, points: 110, orders: 1, shops: 1, drinks: 1, reviewable: [], history: [],
       local: { tier: 1, idleDays: 30, dropSteps: 1, offers: [{ perk, state: 'PAUSED' }] },
     })
-    const { container } = await renderIntoDocument(<MemoryRouter><RankScreen /></MemoryRouter>)
+    const { container } = await renderIntoDocument(<MemoryRouter><CartProvider><RankScreen /></CartProvider></MemoryRouter>)
     expect(api.getProgress).toHaveBeenCalledWith(7, true)
-    expect(container.textContent).toContain('Ур. 2 из 2')
-    expect(container.textContent).toContain('Здесь вы на уровне 1')
+    expect(container.textContent).toContain('Уровень 2 из 2')
+    expect(container.textContent).toContain('Здесь вы на уровне 1: Зёрнышко')
     expect(container.textContent).toContain('Круассан · ежемесячно')
     expect(container.textContent).toContain('Верните уровень')
+  })
+
+  const progress = {
+    userId: 2, tier: 2, tiers, points: 110, orders: 1, shops: 1, drinks: 1, reviewable: [], history: [],
+  }
+  const latte = { tier: 2, monthly: false, title: 'Латте', giftKind: 'PRODUCT', giftId: 1 }
+
+  it('remembers a picked gift for the cart and opens its product', async () => {
+    api.getProgress.mockResolvedValue({
+      ...progress, local: { tier: 2, idleDays: 0, dropSteps: 1, nextDrop: null, offers: [{ perk: latte, state: 'READY' }] },
+    })
+    const { container } = await renderIntoDocument(
+      <MemoryRouter initialEntries={['/profile/rank']}><CartProvider><Routes>
+        <Route path="/profile/rank" element={<RankScreen />} />
+        <Route path="/product/1" element={<p>Страница товара</p>} />
+      </Routes></CartProvider></MemoryRouter>,
+    )
+    expect(container.textContent).toContain('Мой QR')
+    await clickElement(container.querySelector('button[aria-label="Забрать: Латте"]')!)
+    expect(container.textContent).toContain('Страница товара')
+    expect(pickedReward(7)).toBe(2)
+  })
+
+  it('leaves hand-written rewards to the barista', async () => {
+    api.getProgress.mockResolvedValue({
+      ...progress, local: { tier: 2, idleDays: 0, dropSteps: 1, nextDrop: null, offers: [{ perk, state: 'READY' }] },
+    })
+    const { container } = await renderIntoDocument(<MemoryRouter><CartProvider><RankScreen /></CartProvider></MemoryRouter>)
+    expect(container.textContent).toContain('Покажите QR на кассе')
+    expect(container.querySelector('button[aria-label^="Забрать"]')).toBeNull()
+  })
+
+  it('greets a new level once', async () => {
+    localStorage.setItem('coffee.rank.2', '1')
+    api.getProgress.mockResolvedValue({ ...progress, local: null })
+    await renderIntoDocument(<MemoryRouter><CartProvider><RankCard /></CartProvider></MemoryRouter>)
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Любитель кофе')
+    await clickElement(findButton('Отлично'))
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(localStorage.getItem('coffee.rank.2')).toBe('2')
+  })
+
+  it('shows the whole history on demand', async () => {
+    const history = [1, 2, 3, 4].map(source => ({ reason: 'ORDER', source, points: 20, earnedAt: '2026-12-30T10:00:00Z', shopId: 7 }))
+    api.getProgress.mockResolvedValue({ ...progress, local: null, history })
+    const { container } = await renderIntoDocument(<MemoryRouter><CartProvider><RankScreen /></CartProvider></MemoryRouter>)
+    const count = () => container.textContent!.split('30 декабря').length - 1
+    expect(count()).toBe(3)
+    await clickElement(findButton('Показать всё'))
+    expect(count()).toBe(4)
   })
 
   it('saves only configured rewards for the selected shop', async () => {
